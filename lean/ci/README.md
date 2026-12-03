@@ -5,7 +5,7 @@ ragmini; the `Lean release` workflow is disabled (no GitHub Actions) and only ke
 the same steps.
 
 1. Build: `lean/build.sh` builds `warp-oss` with `--no-default-features`, an explicit terminal
-   feature list and the `lean` Cargo profile exactly as defined in `Cargo.toml`: ThinLTO, its
+   feature list and the `lean` Cargo profile exactly as defined in `Cargo.toml`: no LTO, its
    default codegen units, no debug symbols, and stripped symbols. It prints the binary path.
 2. Package: `GIT_RELEASE_TAG=lean-vX.Y.Z lean/ci/bundle-macos.sh target/lean/warp-oss dist` writes
    `warper-macos-arm64.zip` and `.dmg`. Tags must use `lean-vX.Y.Z` with an optional nonempty

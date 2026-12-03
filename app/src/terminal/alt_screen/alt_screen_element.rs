@@ -25,7 +25,7 @@ use warpui::{
 use super::should_intercept_mouse;
 use crate::appearance::Appearance;
 use crate::pane_group::SplitPaneState;
-use crate::settings::EnforceMinimumContrast;
+use crate::settings::{AISettings, EnforceMinimumContrast};
 use crate::terminal::blockgrid_renderer::GridRenderParams;
 use crate::terminal::cli_agent_sessions::CLIAgentSessionsModel;
 use crate::terminal::find::TerminalFindModel;
@@ -722,9 +722,10 @@ impl Element for AltScreenElement {
         sampler.reset();
         // Lean's only consumer of the sampled background is the CLI agent toolbar.
         let samples_background = !cfg!(feature = "lean")
-            || CLIAgentSessionsModel::as_ref(app)
-                .session(self.terminal_view_id)
-                .is_some_and(|session| session.agent.is_enabled_in_build());
+            || (AISettings::as_ref(app).cli_agent_toolbar_enabled()
+                && CLIAgentSessionsModel::as_ref(app)
+                    .session(self.terminal_view_id)
+                    .is_some_and(|session| session.agent.is_enabled_in_build()));
 
         // Render grid cells. Since the alt screen has no scrollback we can always start at index 0.
         record_trace_event!("alt_screen_element:paint:preparing_to_render_grid");
@@ -1075,7 +1076,17 @@ mod tests {
             });
             let presenter = Rc::new(RefCell::new(Presenter::new(window_id)));
 
-            for agent in [None, Some(CLIAgent::Claude)] {
+            for (agent, toolbar) in [
+                (None, true),
+                (Some(CLIAgent::Claude), true),
+                (Some(CLIAgent::Claude), false),
+            ] {
+                AISettings::handle(&app).update(&mut app, |settings, ctx| {
+                    settings
+                        .should_render_cli_agent_footer
+                        .set_value(toolbar, ctx)
+                        .unwrap();
+                });
                 if let Some(agent) = agent {
                     terminal.update(&mut app, |view, ctx| {
                         CLIAgentSessionsModel::handle(ctx).update(ctx, |sessions, ctx| {
@@ -1122,8 +1133,8 @@ mod tests {
                 });
                 assert_eq!(
                     sampled,
-                    agent.is_some() || !cfg!(feature = "lean"),
-                    "{agent:?}"
+                    (agent.is_some() && toolbar) || !cfg!(feature = "lean"),
+                    "{agent:?}, toolbar {toolbar}"
                 );
             }
         })

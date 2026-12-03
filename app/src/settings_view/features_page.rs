@@ -74,10 +74,10 @@ use crate::settings::{
     NativeShellCompletionsEnabled, OutlineCodebaseSymbolsForAtContextMenu, PreferLowPowerGPU,
     PreferredGraphicsBackend, QUAKE_WINDOW_AUTOHIDE_SUPPORTED, QuakeModeSettings,
     RightClickBehavior, RightClickBehaviorSetting, ScrollSettings, ScrollSettingsChangedEvent,
-    SelectionSettings, SelectionSettingsChangedEvent, ShowAutosuggestionIgnoreButton,
-    ShowChangelogAfterUpdate, ShowTerminalInputMessageBar, SshSettings, SyntaxHighlighting,
-    TabBehavior, UserNativeRedirectPreference, VimModeEnabled, VimStatusBar,
-    VimUnnamedSystemClipboard, WarpCompletionsEnabled,
+    SelectionSettings, SelectionSettingsChangedEvent, ShouldRenderCLIAgentToolbar,
+    ShowAutosuggestionIgnoreButton, ShowChangelogAfterUpdate, ShowTerminalInputMessageBar,
+    SshSettings, SyntaxHighlighting, TabBehavior, UserNativeRedirectPreference, VimModeEnabled,
+    VimStatusBar, VimUnnamedSystemClipboard, WarpCompletionsEnabled,
 };
 use crate::terminal::alt_screen_reporting::{
     AltScreenReporting, FocusReportingEnabled, MouseReportingEnabled, ScrollReportingEnabled,
@@ -722,6 +722,18 @@ pub fn init_actions_from_parent_view<T: Action + Clone>(
         }
     }
 
+    // Outside lean the coding agents page registers this pair.
+    if cfg!(feature = "lean") {
+        toggle_binding_pairs.push(ToggleSettingActionPair::new(
+            "coding agent toolbar",
+            builder(SettingsAction::FeaturesPageToggle(
+                FeaturesPageAction::ToggleCodingAgentToolbar,
+            )),
+            context,
+            flags::CLI_AGENT_FOOTER_ENABLED,
+        ));
+    }
+
     ToggleSettingActionPair::add_toggle_setting_action_pairs_as_bindings(toggle_binding_pairs, app);
 
     app.register_fixed_bindings([FixedBinding::empty(
@@ -832,6 +844,7 @@ pub enum FeaturesPageAction {
     ToggleShowTerminalInputMessageLine,
     TogglePreserveInputFocusOnBlockSelection,
     ToggleAgentInAppNotifications,
+    ToggleCodingAgentToolbar,
     MakeWarpDefaultTerminal,
 }
 
@@ -1370,6 +1383,10 @@ impl FeaturesPageAction {
                 action: "ToggleAgentInAppNotifications".to_string(),
                 value: to_string(*AISettings::as_ref(ctx).show_agent_notifications),
             },
+            Self::ToggleCodingAgentToolbar => TelemetryEvent::FeaturesPageAction {
+                action: "ToggleCodingAgentToolbar".to_string(),
+                value: to_string(AISettings::as_ref(ctx).cli_agent_toolbar_enabled()),
+            },
             Self::ToggleAsyncFind => TelemetryEvent::FeaturesPageAction {
                 action: "ToggleAsyncFind".to_string(),
                 value: to_string(*TerminalSettings::as_ref(ctx).async_find_enabled),
@@ -1856,6 +1873,16 @@ impl TypedActionView for FeaturesPageView {
             ToggleAgentInAppNotifications => {
                 AISettings::handle(ctx).update(ctx, |settings, ctx| {
                     report_if_error!(settings.show_agent_notifications.toggle_and_save_value(ctx));
+                });
+                ctx.notify();
+            }
+            ToggleCodingAgentToolbar => {
+                AISettings::handle(ctx).update(ctx, |settings, ctx| {
+                    report_if_error!(
+                        settings
+                            .should_render_cli_agent_footer
+                            .toggle_and_save_value(ctx)
+                    );
                 });
                 ctx.notify();
             }
@@ -2406,6 +2433,11 @@ impl FeaturesPageView {
                     me.default_session_mode_dropdown.clone(),
                     ctx,
                 );
+                ctx.notify();
+            } else if matches!(
+                event,
+                AISettingsChangedEvent::ShouldRenderCLIAgentToolbar { .. }
+            ) {
                 ctx.notify();
             }
         });
@@ -3089,20 +3121,29 @@ impl FeaturesPageView {
             }
         }
 
-        let categories = vec![
+        let mut categories = vec![
             Category::new("General", general_widgets),
             Category::new("Session", session_widgets),
             Category::new("Keys", keys_widgets),
             Category::new("Text Editing", text_editing_widgets),
             Category::new("Terminal Input", editor_widgets),
             Category::new("Terminal", terminal_widgets),
+        ];
+        // Outside lean the toggle lives on the coding agents page, which lean does not build.
+        if cfg!(feature = "lean") {
+            categories.push(Category::new(
+                "Coding Agents",
+                vec![Box::new(CodingAgentToolbarWidget::default())],
+            ));
+        }
+        categories.extend([
             Category::new("Notifications", notifications_widgets),
             Category::new(
                 "Workflows",
                 vec![Box::new(WorkflowsInCommandSearch::default())],
             ),
             Category::new("System", system_widgets),
-        ];
+        ]);
 
         PageType::new_categorized(categories, None)
     }
@@ -6603,6 +6644,56 @@ impl SettingsWidget for ShowTerminalInputMessageLineWidget {
 }
 
 #[derive(Default)]
+struct CodingAgentToolbarWidget {
+    switch_state: SwitchStateHandle,
+}
+
+impl SettingsWidget for CodingAgentToolbarWidget {
+    type View = FeaturesPageView;
+
+    fn search_terms(&self) -> &str {
+        "coding agent toolbar footer bar claude codex opencode antigravity"
+    }
+
+    fn render(
+        &self,
+        view: &Self::View,
+        appearance: &Appearance,
+        app: &AppContext,
+    ) -> Box<dyn Element> {
+        let ui_builder = appearance.ui_builder();
+        render_body_item::<FeaturesPageAction>(
+            "Show coding agent toolbar".into(),
+            None,
+            LocalOnlyIconState::for_setting(
+                ShouldRenderCLIAgentToolbar::storage_key(),
+                ShouldRenderCLIAgentToolbar::sync_to_cloud(),
+                &mut view
+                    .button_mouse_states
+                    .local_only_icon_tooltip_states
+                    .borrow_mut(),
+                app,
+            ),
+            ToggleState::Enabled,
+            appearance,
+            ui_builder
+                .switch(self.switch_state.clone())
+                .check(AISettings::as_ref(app).cli_agent_toolbar_enabled())
+                .build()
+                .on_click(move |ctx, _, _| {
+                    ctx.dispatch_typed_action(FeaturesPageAction::ToggleCodingAgentToolbar);
+                })
+                .finish(),
+            Some(
+                "Show the agent, Attach File, diff stats, directory and branch below Claude Code, \
+                 Codex, OpenCode and Antigravity while they run."
+                    .into(),
+            ),
+        )
+    }
+}
+
+#[derive(Default)]
 struct PreserveInputFocusOnBlockSelectionWidget {
     switch_state: SwitchStateHandle,
 }
@@ -7890,3 +7981,7 @@ impl SettingsWidget for AsyncFindWidget {
         )
     }
 }
+
+#[cfg(all(test, feature = "lean"))]
+#[path = "features_page_tests.rs"]
+mod tests;

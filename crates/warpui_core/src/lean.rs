@@ -10,8 +10,15 @@ pub const fn app_name() -> &'static str {
     }
 }
 
+/// The coding-agent toolbar setting, which lean keeps although its path names agents.
+const CODING_AGENT_TOOLBAR_SETTING: &str = "agents.third_party.should_render_cli_agent_toolbar";
+
 pub fn surface_is_allowed(name: &str, description: &str) -> bool {
     !cfg!(feature = "lean")
+        // Binding descriptions arrive title-cased.
+        || ["Enable coding agent toolbar", "Disable coding agent toolbar"]
+            .iter()
+            .any(|allowed| description.eq_ignore_ascii_case(allowed))
         || (!has_removed_words(name)
             && !has_removed_words(description)
             && !name.starts_with("code_view:")
@@ -135,6 +142,9 @@ pub fn setting_is_allowed(hierarchy: Option<&str>, key: &str) -> bool {
         return true;
     }
     let path = hierarchy.map_or_else(|| key.to_owned(), |h| format!("{h}.{key}"));
+    if path == CODING_AGENT_TOOLBAR_SETTING {
+        return true;
+    }
     !has_removed_words(&path)
         && !path.starts_with("code.")
         && !path.starts_with("appearance.vertical_tabs.")

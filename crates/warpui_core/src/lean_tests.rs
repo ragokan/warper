@@ -1,4 +1,5 @@
 use super::*;
+use crate::keymap::{BindingDescription, DescriptionContext};
 
 #[test]
 fn lean_surface_and_setting_policy_preserves_terminal_preferences() {
@@ -40,6 +41,28 @@ fn lean_surface_and_setting_policy_preserves_terminal_preferences() {
         );
     }
     assert!(surface_is_allowed("input:copy", "Copy Command"));
+    // Bindings reach the policy with their registered (title-cased) description.
+    fn registered(description: &str) -> bool {
+        let description = BindingDescription::new(description);
+        surface_is_allowed("", description.in_context(DescriptionContext::Default))
+    }
+    assert!(registered("Enable coding agent toolbar"));
+    assert!(registered("Disable coding agent toolbar"));
+    assert_eq!(
+        registered("Edit coding agent toolbar"),
+        !cfg!(feature = "lean")
+    );
+    assert!(setting_is_allowed(
+        Some("agents.third_party"),
+        "should_render_cli_agent_toolbar"
+    ));
+    assert_eq!(
+        setting_is_allowed(
+            Some("agents.third_party"),
+            "cli_agent_toolbar_chip_selection_setting"
+        ),
+        !cfg!(feature = "lean")
+    );
     assert!(setting_is_allowed(Some("notifications"), "preferences"));
     assert!(setting_is_allowed(Some("appearance.text"), "font_size"));
     assert!(setting_is_allowed(

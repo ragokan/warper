@@ -686,8 +686,7 @@ fn test_cli_agent_footer_chips_require_a_visible_supported_footer() {
                 .set_value(false, ctx)
                 .unwrap();
         });
-        // Lean has no setting for the CLI agent toolbar.
-        assert_eq!(cli_footer_chips(&app).is_empty(), !cfg!(feature = "lean"));
+        assert!(cli_footer_chips(&app).is_empty());
     });
 }
 

@@ -456,9 +456,8 @@ fn cli_agent_toolbar_renders_for_integrated_agents() {
     })
 }
 
-/// Lean has no setting for the CLI agent toolbar, so a stored "off" does not hide it there.
 #[test]
-fn stored_cli_agent_toolbar_setting_applies_except_in_lean() {
+fn stored_cli_agent_toolbar_setting_hides_the_toolbar() {
     App::test((), |mut app| async move {
         initialize_app_for_terminal_view(&mut app);
         AISettings::handle(&app).update(&mut app, |settings, ctx| {
@@ -492,10 +491,7 @@ fn stored_cli_agent_toolbar_setting_applies_except_in_lean() {
             });
 
             let model = view.model.lock();
-            assert_eq!(
-                view.should_render_use_agent_footer(&model, ctx),
-                cfg!(feature = "lean")
-            );
+            assert!(!view.should_render_use_agent_footer(&model, ctx));
         });
     })
 }

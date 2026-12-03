@@ -19,15 +19,18 @@ lean/build.sh
 
 This builds `warp-oss`, with `--locked --no-default-features`,
 profile `lean`, `lean` and `jemalloc`, and an explicit terminal feature list. It prints the binary
-path. Profile `lean` inherits release, keeps unwinding, removes debug info and symbols, and uses
-ThinLTO. Neither `release_bundle`, GUI/voice, crash reporting nor any NLD classifier/heuristic is
-selected. `gui` is an upstream voice dependency group; the binary still has the desktop GUI.
+path. Profile `lean` inherits release, keeps unwinding, removes debug info and symbols, and does
+no LTO: ThinLTO roughly doubled a rebuild's CPU time for 2-4% terminal throughput (measurements in
+`PROGRESS.md`, 2026-12-03). Neither `release_bundle`, GUI/voice, crash reporting nor any NLD
+classifier/heuristic is selected. `gui` is an upstream voice dependency group; the binary still
+has the desktop GUI.
 
 Build and test on ragmini (Mac mini, Apple silicon, 24 GB), natively and one build at a time: the
-lean build of the `warp` crate alone peaks at about 16 GB in one `rustc`. It needs Xcode with its
-Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain` if a build fails compiling the
-`warpui` shaders) and `protoc`. The binary lands in `target/lean/warp-oss`, already gitignored.
-Tests use the dev profile with the same features:
+lean build of the `warp` crate alone peaks at about 10-12 GB in one `rustc` (fewer jobs barely
+lower it). The release build takes about 6 minutes from scratch and 4 after a `warp`-only change.
+It needs Xcode with its Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain` if a build
+fails compiling the `warpui` shaders) and `protoc`. The binary lands in `target/lean/warp-oss`,
+already gitignored. Tests use the dev profile with the same features:
 
 ```sh
 features=$(sed -n 's/^features=//p' lean/build.sh)
@@ -118,8 +121,11 @@ stats, working directory and git branch. Shells advertise `WARP_CLI_AGENT_PROTOC
 the agents' Warp plugins (or agents that emit the protocol natively, like Antigravity) send
 structured events: the pane tracks the agent's status, and a desktop notification is sent when it
 finishes or needs input while you are in another window (Settings → Features → notifications).
-The toolbar is always on and uses the default layout; stored `agents.third_party.*` toolbar
-settings are kept but ignored.
+Settings → Features → Coding Agents → "Show coding agent toolbar" (or "Enable/Disable coding
+agent toolbar" in the command palette) turns the toolbar on or off; it is
+`agents.third_party.should_render_cli_agent_toolbar` in `settings.toml`. Off hides only the
+toolbar: status tracking and notifications stay. The toolbar always uses the default layout; the
+other stored `agents.third_party.*` toolbar settings are kept but ignored.
 Codex without its plugin reports completion through its OSC 9 notification. Install the plugins
 yourself; Warper has no plugin installer.
 
@@ -167,7 +173,7 @@ fixes listed below also apply to default builds.
 
 | Path | Change and reason |
 | --- | --- |
-| `Cargo.toml` | Stripped release-derived `lean` profile with ThinLTO. |
+| `Cargo.toml` | Stripped release-derived `lean` profile without LTO. |
 | `app/Cargo.toml` | `lean` feature forwards the executor limit to `warpui_core`. |
 | `crates/warpui_core/Cargo.toml` | Adds opt-in `lean` feature. |
 | `crates/warp_assets/Cargo.toml`, `crates/warp_assets/src/lib.rs`, `app/Cargo.toml` | Lean does not embed `async/png` (onboarding, launch-modal and Oz imagery that no lean surface shows); `async/jpg` theme backgrounds and `bundled/` stay. A missing asset only fails that image's load. |
@@ -210,7 +216,8 @@ fixes listed below also apply to default builds.
 | `app/src/terminal/buy_credits_banner.rs` | Hides the AI-credit purchase banner, including the logged-in zero-credit state. |
 | `app/src/terminal/cli_agent.rs`, `app/src/terminal/view/use_agent_footer/mod.rs` | CLI-agent detection and the toolbar cover only Claude Code, Codex, OpenCode and Antigravity (`CLIAgent::is_enabled_in_build`); no warpify or "Use agent" footer, and per-wakeup toolbar repaints only while one of those agents runs. Rich input stays flag-disabled. |
 | `app/src/ai/blocklist/agent_view/agent_input_footer/{mod,toolbar_item}.rs`, `app/src/context_chips/display_chip.rs` | The CLI-agent toolbar has no settings button (lean has no coding agents settings page) and no file explorer button (the project explorer is hidden), and its diff-stats chip does not open the code review pane lean lacks. |
-| `app/src/settings/ai.rs`, `app/src/terminal/session_settings.rs`, their readers in `app/src/terminal/{view,view/use_agent_footer/mod,local_tty/terminal_manager}.rs`, `app/src/context_chips/{current_prompt,prompt_type}.rs`, `app/src/workspace/view.rs` | `AISettings::cli_agent_toolbar_enabled` and `SessionSettings::cli_agent_toolbar_chip_selection`: lean always shows the CLI-agent toolbar with the default layout, since the hidden `agents.third_party.*` settings that would turn it off or rearrange it have no UI there (an upstream-era stored `false` or empty layout otherwise hides it for good). |
+| `app/src/terminal/session_settings.rs`, its readers in `app/src/terminal/local_tty/terminal_manager.rs`, `app/src/context_chips/{current_prompt,prompt_type}.rs` | `SessionSettings::cli_agent_toolbar_chip_selection`: lean always uses the default toolbar layout, since the hidden layout setting has no UI there (an upstream-era empty layout otherwise hides every chip for good). |
+| `crates/warpui_core/src/lean.rs`, `app/src/settings_view/features_page.rs`, `app/src/settings/ai.rs` | The toolbar's on/off setting (`agents.third_party.should_render_cli_agent_toolbar`) is the one `agents.*` key lean registers and writes; the Features page shows it under Coding Agents, with the "Enable/Disable coding agent toolbar" palette pair (outside lean both live on the coding agents page). |
 | `crates/warp_core/src/cli_agent_protocol.rs`, `crates/warp_terminal/src/local_tty/{unix,windows/environment}.rs` | New shells get `WARP_CLI_AGENT_PROTOCOL_VERSION` without `HOANotifications`, so CLI-agent plugins send the structured notifications lean handles. |
 | `app/src/workspace/mod.rs` | Disables hidden settings/Drive search shortcuts and macOS Oz install actions. |
 | `app/src/terminal/universal_developer_input.rs` | Hides the AI mode/context/model toolbar while keeping the normal command editor and saved input style. |
@@ -218,7 +225,7 @@ fixes listed below also apply to default builds.
 | `app/src/uri/mod.rs` | Ignores AI, cloud-agent, MCP, Drive, shared-session and auth deep links and the Account settings route; keeps normal terminal URLs. |
 | `app/src/changelog_model.rs` | Rejects every changelog request, including explicit actions. |
 | `app/src/terminal/view.rs` | Handles intercepted `warp://cli-agent` OSC 777 payloads only from the integrated CLI agents and drops the rest. |
-| `app/src/terminal/alt_screen/alt_screen_element.rs` | Lean samples the alt-screen background color only while an integrated CLI agent's toolbar can use it. |
+| `app/src/terminal/alt_screen/alt_screen_element.rs` | Lean samples the alt-screen background color only while an integrated CLI agent runs with its toolbar on, the sample's only lean consumer. |
 | `app/src/editor/view/mod.rs`, `app/src/editor/view/mod_tests.rs` | Lean stops the editor cursor blink (and its redraw timer) after 30 s without an editor event; the next event restarts it. A window that is not the active one already stops the timer upstream; a test pins both. |
 | `app/src/lib.rs`, `app/src/settings/import/{model,view,model_tests}.rs`, `app/src/settings_view/{appearance_page,appearance_page_tests,mod,mod_tests}.rs`, `app/src/view_components/filterable_dropdown.rs` | Lean does not enumerate and load every system font at startup: the settings-import search (which needs the font list) starts when the import block is first added, and the Appearance page requests the list the first time its font dropdown is opened (selecting the page, as a restored background Settings tab does, only refreshes the dropdown's label; lean's default settings section is Appearance, since it has no Account page). A font list that arrives while the user is already searching keeps a match selected, so Enter works. The configured font and its fallbacks load on demand as before. On macOS the "Import External Settings" entry therefore stays listed until it is used (the block closes itself when nothing is found). |
 | `app/src/ai_assistant/panel.rs`, `app/src/ai_assistant/panel_tests.rs` | Lean does not start the AI assistant panel's 60 s refresh tick. Every window builds a panel that lean never shows, and the tick repainted the idle window once a minute. |

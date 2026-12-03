@@ -438,7 +438,8 @@ split-debuginfo = "packed"
 inherits = "release"
 debug = 0
 strip = "symbols"
-lto = "thin"
+# ThinLTO roughly doubled the CPU time of a release rebuild for 2-4% terminal throughput.
+lto = false
 
 [profile.dev]
 # Use line-tables-only to speed up dev builds. Change to `debug = true` if you
