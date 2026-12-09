@@ -56,6 +56,10 @@ pub enum ThemeKind {
     Dracula,
     #[schemars(description = "Fancy Dracula")]
     FancyDracula,
+    #[schemars(description = "Monokai Pro Darker")]
+    MonokaiProDarker,
+    #[schemars(description = "Monokai Pro Darkest")]
+    MonokaiProDarkest,
     #[schemars(description = "Cyber Wave")]
     CyberWave,
     #[schemars(description = "Solar Flare")]
@@ -114,6 +118,8 @@ impl std::fmt::Display for ThemeKind {
             ThemeKind::Dark => "Dark",
             ThemeKind::Dracula => "Dracula",
             ThemeKind::SolarizedDark => "Solarized Dark",
+            ThemeKind::MonokaiProDarker => "Monokai Pro Darker",
+            ThemeKind::MonokaiProDarkest => "Monokai Pro Darkest",
             ThemeKind::SolarizedLight => "Solarized Light",
             ThemeKind::GruvboxDark => "Gruvbox Dark",
             ThemeKind::GruvboxLight => "Gruvbox Light",
@@ -489,6 +495,8 @@ impl WarpThemeConfig {
             (ThemeKind::CyberWave, cyber_wave()),
             (ThemeKind::WillowDream, willow_dream()),
             (ThemeKind::FancyDracula, fancy_dracula()),
+            (ThemeKind::MonokaiProDarker, monokai_pro_darker()),
+            (ThemeKind::MonokaiProDarkest, monokai_pro_darkest()),
             (ThemeKind::Phenomenon, phenomenon()),
             (ThemeKind::SolarFlare, solar_flare()),
             (ThemeKind::Adeberry, adeberry()),

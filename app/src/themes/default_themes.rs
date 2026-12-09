@@ -218,6 +218,48 @@ const ADEBERRY_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
     AnsiColor::from_u32(0xFFFFFFFF),
 );
 
+const MONOKAI_PRO_DARKER_NORMAL_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x1E1E1EFF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+const MONOKAI_PRO_DARKER_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x69676CFF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+
+const MONOKAI_PRO_DARKEST_NORMAL_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x191919FF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+const MONOKAI_PRO_DARKEST_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x69676CFF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+
 pub(super) fn light_mode_colors() -> TerminalColors {
     TerminalColors::new(LIGHT_MODE_NORMAL_COLORS, LIGHT_MODE_BRIGHT_COLORS)
 }
@@ -256,6 +298,20 @@ pub(super) fn solarflare_colors() -> TerminalColors {
 
 pub(super) fn adeberry_colors() -> TerminalColors {
     TerminalColors::new(ADEBERRY_NORMAL_COLORS, ADEBERRY_BRIGHT_COLORS)
+}
+
+pub(super) fn monokai_pro_darker_colors() -> TerminalColors {
+    TerminalColors::new(
+        MONOKAI_PRO_DARKER_NORMAL_COLORS,
+        MONOKAI_PRO_DARKER_BRIGHT_COLORS,
+    )
+}
+
+pub(super) fn monokai_pro_darkest_colors() -> TerminalColors {
+    TerminalColors::new(
+        MONOKAI_PRO_DARKEST_NORMAL_COLORS,
+        MONOKAI_PRO_DARKEST_BRIGHT_COLORS,
+    )
 }
 
 /// Default bundled themes
@@ -347,6 +403,32 @@ pub(super) fn gruvbox_light() -> WarpTheme {
         gruvbox_light_colors(),
         None,
         Some("Gruvbox Light".to_string()),
+    )
+}
+
+pub(super) fn monokai_pro_darker() -> WarpTheme {
+    WarpTheme::new(
+        Fill::Solid(ColorU::from_u32(0x1E1E1EFF)),
+        ColorU::from_u32(0xF7F1FFFF),
+        Fill::Solid(ColorU::from_u32(0xBAB6C0FF)),
+        None,
+        Some(Details::Darker),
+        monokai_pro_darker_colors(),
+        None,
+        Some("Monokai Pro Darker".to_string()),
+    )
+}
+
+pub(super) fn monokai_pro_darkest() -> WarpTheme {
+    WarpTheme::new(
+        Fill::Solid(ColorU::from_u32(0x191919FF)),
+        ColorU::from_u32(0xF7F1FFFF),
+        Fill::Solid(ColorU::from_u32(0xBAB6C0FF)),
+        None,
+        Some(Details::Darker),
+        monokai_pro_darkest_colors(),
+        None,
+        Some("Monokai Pro Darkest".to_string()),
     )
 }
 
