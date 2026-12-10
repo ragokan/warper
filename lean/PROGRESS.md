@@ -1,5 +1,39 @@
 # Lean build progress
 
+## 2026-12-10 — Developer ID signing, lower runtime cost, lower-load builds
+
+- Why: the user asked for stable macOS signing for updates (the ad-hoc signature changes with every build, so macOS re-asks for Files & Folders access), for lower runtime resource use, and for faster, less disruptive builds that can run on ragdevbox.
+- Signing: tagged releases now require `WARPER_SIGNING_IDENTITY` (Developer ID Application) and `WARPER_NOTARY_PROFILE`. `lean/ci/bundle-macos.sh` signs the Dock plug-in first, then the app with hardened runtime, secure timestamps and `lean/ci/entitlements.plist`; notarizes and staples the app and the DMG; verifies the extracted ZIP; and publishes the ZIP, DMG and `SHA256SUMS` to the output directory only after those checks. `lean/warper-update` requires the downloaded bundle to carry `dev.warp.WarpOss` and a Developer ID signature of the installed app's team, and still accepts the migration from the installed ad-hoc 0.4.2. Warper no longer writes a Finder icon into its own bundle in lean (`app/src/appearance.rs`); that write is what broke `codesign --verify --deep --strict` on the installed app.
+- Signing tests: four red tests before the change; `python3 -m unittest discover -s lean/ci -p '*_tests.py'` 28 passed. A real `codesign` check on an installed Developer ID app accepted its own team's requirement and rejected another team's.
+- Account: the user bought the Apple Developer account `apple@ragokan.com`; its development certificate is in ragmini's keychain and signs locally (probe: team `D676V23HQA`). The account is under Apple's review, so the Developer ID Application certificate and the app-specific password do not exist yet; no release has been signed with Developer ID or notarized. Only Warper moves to this account (user's choice); Paseoc and its variants stay on the personal team.
+- Runtime (lean only): completing a command no longer serializes its output when session restoration is off (`CommandCompletion` carries exit status and timestamps); startup then skips loading saved windows, panes and blocks while command history and global shortcuts still load; the terminal's PTY wakeups use a one-slot channel; the disabled coding-agent toolbar no longer invalidates the view on every output; synchronized updates reserve 4 KiB instead of 2 MiB; a finished block that fits in scrollback is compacted to one visible row without dropping lines.
+- Build tooling: `lean/build.sh` runs at `nice -n 10` with four Cargo jobs by default (`CARGO_BUILD_JOBS` overrides), and `--dev` / `--check` build the same feature set with the dev profile for incremental work. The Dock plug-in is placed from Cargo's `OUT_DIR`, so a second target directory or profile works.
+- Builds, measured with `/usr/bin/time -l`, three Cargo jobs:
+
+  | Host | Build | Wall | CPU (user) | Largest process |
+  | --- | --- | --- | --- | --- |
+  | ragdevbox (16 GB, M6) | lean profile, cold cache | 523 s | 87 s* | 1.5 GB |
+  | ragdevbox | lean profile, one-line app change | 365 s | 691 s | 8.9 GB |
+  | ragdevbox | dev profile, first build | 322 s | 515 s | 7.1 GB |
+  | ragdevbox | dev profile, same one-line change | 73 s | 19 s* | 7.0 GB |
+  | ragdevbox | `--check`, warm | 156 s | 243 s | 6.6 GB |
+  | ragmini (24 GB, M4) | lean profile, this change | 755 s | 1,559 s | 6.4 GB |
+
+  \*Low user time means the work was already cached: the cold build ran under sccache, and the warm dev build recompiled only the `warp` crate (one `Compiling` line; the first dev build compiled 959). `--check` compiled 150 crates and produced no binary. ragdevbox swap use stayed between 1.1 and 1.4 GB of its 2 GB.
+- Checked on the Mac: a candidate packaged from this tree passed `codesign --verify --deep --strict` on the bundle and on the extracted ZIP, and its checksums verified. The two new themes appear in the theme chooser: Monokai Pro Even Darker (#1b1b1b) and Darkest (#191919); the active theme is Even Darker.
+- Tests (ragmini, dev profile, `build.sh` features): `completing_a_command_with_restore_off_skips_saving_the_block_in_lean`, `finished_output_uses_flat_storage_when_the_transcript_fits`, `finishing_output_does_not_drop_rows_to_make_it_compact`, `synchronized_output_reserves_proportionately_for_small_frames` and the existing `test_scroll_position_doesnt_change_when_block_finished`: 5 passed. The first version of the completion test read `Lazy::get_if_cached`, which is private to `warp_util`'s own tests, and did not compile; the test now subscribes to the view and counts `Event::BlockCompleted`. In the default build it passes too (1 passed), with the saved output ending in `\r\n`.
+- Found, not a product defect: a test launch of the packaged candidate with only `HOME` overridden used the real preferences domain and opened the session database under `~/Library/Group Containers/2BBY89MBSN.dev.warp` (146 history entries, one window, two tabs), which the installed 0.4.2 does not use; its database in `~/Library/Application Support/dev.warp.WarpOss` (303 entries) was not touched. Both were intact afterwards, as were the settings. `lean/ci/README.md` now warns against that launch method.- Measured on ragdevbox (16 GB, M6, 1920×1080): the 0.4.3 release package against a package of this tree, each launched with a fresh settings folder holding a copy of the user's `settings.toml`, typed into through Cua at a fixed pace, sampled with `footprint` and `top` (24 samples over 12 s per phase). Each run finished every block it typed.
+
+  | Scenario | 0.4.3 | This tree | Runs per build |
+  | --- | --- | --- | --- |
+  | Memory when idle | 88–91 MB | 88 MB | 3 |
+  | Memory after 300 commands of 5 output lines | 112–114 MB | 108 MB | 3 |
+  | Memory after 60 commands of 120 output lines | 98 MB | 93–94 MB | 2 |
+  | CPU when idle | 0% median, 2.7% peak | 0% median, 0.4% peak | 3 |
+
+  So finished blocks take about 5 MB less after 300 short commands (about 4%) and 4–5 MB less after 60 long ones; idle memory and CPU do not change, as none of these changes targets them. The per-command saving did not grow with output length in this test (7200 output lines in each long run against 1500 in the short one), so most of that memory is not the retained block content. Not measured: CPU while a large command finishes, which is what the lazy serialization changes, and a session with thousands of blocks or a full-screen program producing sustained output. Typing time was fixed by the benchmark and says nothing about speed. The settings copy had `restore_session = false`, so these figures apply to that configuration only.
+- The measurement's limits: each point is the median of two or three launches, the two builds' idle peaks differ by single samples, and the benchmark types one command at a time rather than running a real workload. ragdevbox's own Warper data, preferences and installed 0.3.6 were backed up and restored afterwards; results are in `~/warper-bench` there.
+- Not checked: a notarized release and the signed-to-signed update (waiting on the Apple review); CPU during a large command's completion; the coding-agent toolbar with the one-slot wakeup channel under heavy output; the other new tests in the default build (only the completion test was run there); the grid tests without the compaction change (the first attempt did not compile).
 ## 2026-12-10 — Rex-like terminal text: font weight in full-screen apps, seamless box drawing (0.4.3)
 
 - Why: the user finds OpenCode easier to read in Rex (`com.superlogical.rex` 1.0.1, a Ghostty-based terminal) and asked for Warper to look the same. Rex's own settings (`defaults read com.superlogical.rex`): SFMono Nerd Font 17.5 pt, style Medium, cell height +28%, font smoothing and "Improve text contrast" (minimum contrast) on, ligatures off, bar cursor.

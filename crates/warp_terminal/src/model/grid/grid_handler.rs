@@ -1854,7 +1854,13 @@ impl GridHandler {
 
         // If we're using flat storage, push as many rows as possible into
         // flat storage to minimize memory consumption.
-        if FeatureFlag::MaximizeFlatStorage.is_enabled() {
+        let fits_in_scrollback = self
+            .flat_storage
+            .max_rows()
+            .is_none_or(|max_rows| self.total_rows().saturating_sub(1) <= max_rows);
+        if FeatureFlag::MaximizeFlatStorage.is_enabled()
+            || (warpui_core::lean::IS_LEAN && self.visible_rows() > 1 && fits_in_scrollback)
+        {
             self.resize_storage(1, self.columns());
         }
     }

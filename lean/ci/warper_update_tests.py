@@ -134,7 +134,27 @@ class MacosUpdateTests(UpdateTests):
         self.shim("uname", 'case "$1" in -s) echo Darwin ;; -m) echo arm64 ;; esac\n')
         self.shim("defaults", 'cat "${2%/Info}/Info.version" 2>/dev/null\n')
         self.shim("ditto", 'unzip -q "$3" -d "$4"\n')
-        self.shim("codesign", "exit 0\n")
+        self.shim("codesign", """\
+if [ "$1" = -d ]; then
+    if [ "${INSTALLED_TEAM:-WARPER1234}" = 'not set' ]; then
+        echo 'Signature=adhoc' >&2
+    fi
+    printf 'TeamIdentifier=%s\\n' "${INSTALLED_TEAM:-WARPER1234}" >&2
+    exit 0
+fi
+case "$*" in
+    *'identifier "dev.warp.WarpOss"'*)
+        [ "${STAGED_IDENTIFIER:-dev.warp.WarpOss}" = 'dev.warp.WarpOss' ] || exit 1 ;;
+esac
+case "$*" in
+    *'certificate leaf[field.1.2.840.113635.100.6.1.13] exists'*)
+        [ "${STAGED_SIGNATURE:-developer-id}" = 'developer-id' ] || exit 1 ;;
+esac
+case "$*" in
+    *'certificate leaf[subject.OU] = "'*)
+        [ "${STAGED_TEAM:-WARPER1234}" = "${INSTALLED_TEAM:-WARPER1234}" ] || exit 1 ;;
+esac
+""")
         self.shim("open", 'echo "$@" >> "${OPEN_LOG:-/dev/null}"\n')
         self.applications = self.root / "Applications"
         self.bundle = self.applications / "Warper.app"
@@ -217,6 +237,31 @@ class MacosUpdateTests(UpdateTests):
         result = self.run_macos("y\ny\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SHA256SUMS", result.stderr)
+        self.assert_old_bundle_intact()
+
+    def test_signed_update_rejects_a_different_team(self):
+        self.publish("warper-macos-arm64.zip", self.package)
+        result = self.run_macos("y\n", STAGED_TEAM="OTHER56789")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not match the expected Warper signing identity", result.stderr)
+        self.assert_old_bundle_intact()
+
+    def test_signed_update_rejects_a_different_bundle_identifier(self):
+        self.publish("warper-macos-arm64.zip", self.package)
+        result = self.run_macos("y\n", STAGED_IDENTIFIER="com.example.Other")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_old_bundle_intact()
+
+    def test_update_can_migrate_an_ad_hoc_install_to_developer_id(self):
+        self.publish("warper-macos-arm64.zip", self.package)
+        result = self.run_macos("y\n", INSTALLED_TEAM="not set")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.bundle / "Contents" / "marker").read_text(), "new\n")
+
+    def test_update_rejects_an_ad_hoc_download(self):
+        self.publish("warper-macos-arm64.zip", self.package)
+        result = self.run_macos("y\n", INSTALLED_TEAM="not set", STAGED_SIGNATURE="adhoc")
+        self.assertNotEqual(result.returncode, 0)
         self.assert_old_bundle_intact()
 
     def test_without_a_warper_pid_there_is_no_restart_prompt(self):

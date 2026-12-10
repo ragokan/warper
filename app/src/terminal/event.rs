@@ -3,8 +3,10 @@ use std::fmt::{Debug, Formatter};
 use std::sync::Arc;
 use std::time::Duration;
 
+use chrono::{DateTime, Local};
 use instant::Instant;
 pub use remote_server::setup::RemoteServerSetupState;
+use warp_core::command::ExitCode;
 pub use warp_terminal::event::{
     ExecutedExecutorCommandEvent, ObservedExitStatus, ParseGeneratorOutputError,
 };
@@ -322,6 +324,7 @@ pub struct BlockWorkingDirectoryUpdatedEvent {
 /// Contents of a normal block that a user executed.
 pub struct UserBlockCompleted {
     pub index: BlockIndex,
+    pub completion: CommandCompletion,
 
     /// The block's serialized representation. Cheap to clone once computed, since it's wrapped
     /// in an `Arc`.
@@ -357,10 +360,25 @@ pub struct UserBlockCompleted {
     pub num_output_lines_truncated: u64,
 }
 
+#[derive(Clone, Debug)]
+pub struct CommandCompletion {
+    pub exit_code: ExitCode,
+    pub start_ts: Option<DateTime<Local>>,
+    pub completed_ts: Option<DateTime<Local>>,
+    pub has_failed: bool,
+}
+
+impl CommandCompletion {
+    pub fn duration(&self) -> Option<Duration> {
+        (self.completed_ts? - self.start_ts?).to_std().ok()
+    }
+}
+
 impl UserBlockCompleted {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         index: BlockIndex,
+        completion: CommandCompletion,
         serialized_block: Lazy<Arc<SerializedBlock>, BlockList>,
         command: Lazy<String, BlockList>,
         command_with_obfuscated_secrets: Lazy<String, BlockList>,
@@ -373,6 +391,7 @@ impl UserBlockCompleted {
     ) -> Self {
         Self {
             index,
+            completion,
             serialized_block,
             command,
             command_with_obfuscated_secrets,
@@ -402,6 +421,12 @@ impl UserBlockCompleted {
     ) -> Self {
         Self::new(
             index,
+            CommandCompletion {
+                exit_code: serialized_block.exit_code,
+                start_ts: serialized_block.start_ts,
+                completed_ts: serialized_block.completed_ts,
+                has_failed: serialized_block.has_failed(),
+            },
             Lazy::provided(serialized_block),
             Lazy::provided(command),
             Lazy::provided(command_with_obfuscated_secrets),

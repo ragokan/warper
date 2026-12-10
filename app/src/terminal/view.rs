@@ -12657,7 +12657,9 @@ impl TerminalView {
                                             });
                                         }
 
-                                        me.start_lsp_server_in_active_pwd(ctx);
+                                        if !cfg!(feature = "lean") {
+                                            me.start_lsp_server_in_active_pwd(ctx);
+                                        }
 
                                         me.update_repo_banner_state(repo_path.clone(), ctx);
                                     }
@@ -13188,7 +13190,9 @@ impl TerminalView {
                         .detach();
                 }
 
-                if let Some(delay) = command_finished_to_precmd_delay {
+                if !cfg!(feature = "lean")
+                    && let Some(delay) = command_finished_to_precmd_delay
+                {
                     let delay_ms = delay.as_millis() as u64;
                     let honor_ps1_enabled = match &block_type {
                         // If we have access to the value of honor_ps1 that the
@@ -13248,8 +13252,9 @@ impl TerminalView {
                                             compute(model.block_list())
                                         })
                                         .to_owned(),
-                                    duration: self
-                                        .block_duration(serialized_block)
+                                    duration: user_block_completed
+                                        .completion
+                                        .duration()
                                         .unwrap_or_default(),
                                     exit_code: serialized_block.exit_code,
                                     terminal_session_id: serialized_block.session_id,
@@ -13273,16 +13278,9 @@ impl TerminalView {
                 );
 
                 let pending_command_succeeded = match &block_type {
-                    BlockType::User(user_block_completed) => Some(
-                        user_block_completed
-                            .serialized_block
-                            .get_with(|compute| {
-                                let model = self.model.lock();
-                                compute(model.block_list())
-                            })
-                            .exit_code
-                            .was_successful(),
-                    ),
+                    BlockType::User(user_block_completed) => {
+                        Some(user_block_completed.completion.exit_code.was_successful())
+                    }
                     BlockType::BootstrapHidden
                     | BlockType::BootstrapVisible(_)
                     | BlockType::Restored
@@ -13415,11 +13413,8 @@ impl TerminalView {
                 }
 
                 if let BlockType::User(block_completed) = block_type {
-                    let serialized_block = block_completed.serialized_block.get_with(|compute| {
-                        let model = self.model.lock();
-                        compute(model.block_list())
-                    });
-                    if let Some(block_duration) = self.block_duration(serialized_block) {
+                    let completion = &block_completed.completion;
+                    if let Some(block_duration) = completion.duration() {
                         self.maybe_send_block_completed_notification(
                             block_completed,
                             block_duration,
@@ -13440,10 +13435,7 @@ impl TerminalView {
 
                     // Check if the user tried to run an AWS login command but AWS CLI wasn't installed.
                     // This runs after other suggestion checks and may add its own banner alongside them.
-                    self.maybe_show_aws_cli_not_installed_suggestion(
-                        serialized_block.exit_code,
-                        ctx,
-                    );
+                    self.maybe_show_aws_cli_not_installed_suggestion(completion.exit_code, ctx);
 
                     // Check for environment creation command completion during /init flow
                     if block_completed.was_part_of_agent_interaction
@@ -13470,8 +13462,7 @@ impl TerminalView {
                         self.update_agent_view_pane_header(ctx);
                     }
 
-                    let exit_code_data =
-                        &json!({"exit_code": serialized_block.exit_code}).to_string();
+                    let exit_code_data = &json!({"exit_code": completion.exit_code}).to_string();
 
                     // If the block was a cloud workflow, record the workflow execution as an object action.
                     if let Some(cloud_workflow_id) = cloud_workflow_id {
@@ -13512,9 +13503,9 @@ impl TerminalView {
                         Some(model_event_sender),
                     ) = (
                         self.active_block_session_id(),
-                        serialized_block.exit_code,
-                        serialized_block.start_ts,
-                        serialized_block.completed_ts,
+                        completion.exit_code,
+                        completion.start_ts,
+                        completion.completed_ts,
                         &self.model_event_sender,
                     ) {
                         History::handle(ctx).update(ctx, move |history, _ctx| {
@@ -13558,17 +13549,24 @@ impl TerminalView {
 
                     // Emit the event to the parent view. This will save the block to sqlite if
                     // session restoration is enabled.
-                    ctx.emit(Event::BlockCompleted {
-                        block: serialized_block.clone(),
-                        is_local: !self.is_block_considered_remote(
-                            serialized_block.session_id,
-                            Some(block_completed.command.get_with(|compute| {
+                    if !cfg!(feature = "lean") || *GeneralSettings::as_ref(ctx).restore_session {
+                        let serialized_block =
+                            block_completed.serialized_block.get_with(|compute| {
                                 let model = self.model.lock();
                                 compute(model.block_list())
-                            })),
-                            ctx,
-                        ),
-                    });
+                            });
+                        ctx.emit(Event::BlockCompleted {
+                            block: serialized_block.clone(),
+                            is_local: !self.is_block_considered_remote(
+                                serialized_block.session_id,
+                                Some(block_completed.command.get_with(|compute| {
+                                    let model = self.model.lock();
+                                    compute(model.block_list())
+                                })),
+                                ctx,
+                            ),
+                        });
+                    }
                 } else if let BlockType::Background(serialized_block) = block_type {
                     // Because background output blocks are before the active block, they need to be saved
                     // via a BlockCompleted event but don't affect focus or input.
@@ -14667,7 +14665,9 @@ impl TerminalView {
         self.change_to_pending_ssh_split_directory(&session, ctx);
 
         // If this is a new local session, update the PATH used for MCP command execution.
-        if let Some(path) = Self::local_session_path(&session) {
+        if !cfg!(feature = "lean")
+            && let Some(path) = Self::local_session_path(&session)
+        {
             AISettings::handle(ctx).update(ctx, |settings, ctx| {
                 // TODO: This logic is likely incorrect, as it's dynamically determining the path based on the most
                 // recent session, which is not directly relevant to starting the MCP server. This caused an issue
@@ -16905,16 +16905,8 @@ impl TerminalView {
         }
 
         let notification_settings = session_settings_handle.notifications.value().clone();
-        let long_running_trigger = NotificationsTrigger::LongRunningCommand(
-            !block
-                .serialized_block
-                .get_with(|compute| {
-                    let model = self.model.lock();
-                    compute(model.block_list())
-                })
-                .has_failed(),
-            block_duration,
-        );
+        let long_running_trigger =
+            NotificationsTrigger::LongRunningCommand(!block.completion.has_failed, block_duration);
         match notification_settings.mode {
             NotificationsMode::Unset => {
                 if let NotificationsDiscoveryBanner::Triggered(trigger) =
@@ -24750,13 +24742,6 @@ impl TerminalView {
         prompt
     }
 
-    /// Returns the duration as an std::time::Duration struct
-    fn block_duration(&self, serialized_block: &SerializedBlock) -> Option<Duration> {
-        (serialized_block.completed_ts? - serialized_block.start_ts?)
-            .to_std()
-            .ok()
-    }
-
     fn block_duration_text(model: &TerminalModel, block_index: BlockIndex) -> Option<String> {
         model
             .block_list()
@@ -25731,9 +25716,10 @@ impl TerminalView {
                                 filtered_blocks.is_some_and(|filtered_blocks| {
                                     filtered_blocks.contains(block_index)
                                 });
-                            if !cfg!(feature = "lean") && (has_active_filter
-                                || hovered_index == Some(*block_index)
-                                || active_filter_editor_block_index == Some(*block_index))
+                            if !cfg!(feature = "lean")
+                                && (has_active_filter
+                                    || hovered_index == Some(*block_index)
+                                    || active_filter_editor_block_index == Some(*block_index))
                             {
                                 Some(Self::render_filter_element(
                                     *block_index,
@@ -27718,17 +27704,9 @@ impl TerminalSurface for TerminalView {
         if !self.is_ssh_uploader() {
             return;
         }
-        // Only user-executed (and bootstrap/background) blocks carry a serialized
-        // block with an exit code; other block types don't terminate an upload.
+        // Other block types don't record the exit code that terminates an upload.
         let exit_code = match &completed.block_type {
-            BlockType::User(user) => {
-                user.serialized_block
-                    .get_with(|compute| {
-                        let model = self.model.lock();
-                        compute(model.block_list())
-                    })
-                    .exit_code
-            }
+            BlockType::User(user) => user.completion.exit_code,
             BlockType::BootstrapVisible(block) | BlockType::Background(block) => block.exit_code,
             BlockType::BootstrapHidden
             | BlockType::Restored

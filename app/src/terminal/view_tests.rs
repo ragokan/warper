@@ -7518,6 +7518,62 @@ fn test_link_at_range_trims_zero_width_spaces() {
 }
 
 #[test]
+fn completing_a_command_with_restore_off_skips_saving_the_block_in_lean() {
+    let saved = Rc::new(RefCell::new(Vec::new()));
+    let observed = saved.clone();
+    App::test((), |mut app| async move {
+        initialize_app_for_terminal_view(&mut app);
+        GeneralSettings::handle(&app).update(&mut app, |settings, ctx| {
+            settings.restore_session.set_value(false, ctx).unwrap();
+        });
+        let terminal = add_window_with_terminal(&mut app, None);
+        app.update(|ctx| {
+            ctx.subscribe_to_view(&terminal, move |_, event, _| {
+                if let Event::BlockCompleted { block, .. } = event {
+                    observed.borrow_mut().push(block.stylized_output.clone());
+                }
+            });
+        });
+
+        terminal.update(&mut app, |view, ctx| {
+            let mut model = view.model.lock();
+            model.simulate_block("printf done", "done");
+            let BlockType::User(block) = model
+                .block_list()
+                .blocks()
+                .iter()
+                .rev()
+                .find(|block| block.is_done())
+                .map(BlockType::from)
+                .expect("completed user command")
+            else {
+                panic!("expected a completed user command");
+            };
+            drop(model);
+
+            view.handle_terminal_event(
+                &ModelEvent::AfterBlockCompleted(AfterBlockCompletedEvent {
+                    block_type: BlockType::User(block),
+                    command_finished_to_precmd_delay: None,
+                    num_secrets_obfuscated: 0,
+                    cloud_workflow_id: None,
+                    cloud_env_var_collection_id: None,
+                }),
+                ctx,
+            );
+        });
+
+        let saved = saved.borrow();
+        if cfg!(feature = "lean") {
+            assert!(saved.is_empty(), "restore is off, so nothing is saved");
+        } else {
+            assert_eq!(saved.len(), 1);
+            assert_eq!(saved[0], b"done\r\n".to_vec());
+        }
+    });
+}
+
+#[test]
 fn test_scroll_position_doesnt_change_when_block_finished() {
     use futures_lite::StreamExt;
 

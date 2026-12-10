@@ -81,7 +81,17 @@ parent=$(dirname "$bundle")
 stage=$(mktemp -d "$parent/.warper-update.XXXXXX")
 ditto -x -k "$work/$asset" "$stage"
 [ -d "$stage/Warper.app" ] || die "the archive has no Warper.app"
-codesign --verify --deep --strict "$stage/Warper.app" || die "the new Warper.app has an invalid signature"
+signature=$(codesign -d --verbose=4 "$bundle" 2>&1) ||
+    die "could not read the installed Warper signing identity"
+team=$(printf '%s\n' "$signature" | sed -n 's/^TeamIdentifier=//p')
+requirement='identifier "dev.warp.WarpOss" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
+if [ "${#team}" -eq 10 ] && printf '%s\n' "$team" | LC_ALL=C grep -Eq '^[A-Z0-9]{10}$'; then
+    requirement="$requirement and certificate leaf[subject.OU] = \"$team\""
+elif ! [ "$team" = 'not set' ] || ! printf '%s\n' "$signature" | grep -Fxq 'Signature=adhoc'; then
+    die "could not identify the installed Warper signing team"
+fi
+codesign --verify --deep --strict "-R=$requirement" "$stage/Warper.app" ||
+    die "the new Warper.app does not match the expected Warper signing identity"
 mv "$bundle" "$stage/old.app"
 if ! mv "$stage/Warper.app" "$bundle"; then
     if mv "$stage/old.app" "$bundle"; then

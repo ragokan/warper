@@ -1679,6 +1679,11 @@ pub(crate) fn initialize_app(
             persistence::PersistedDataScope::CodebaseIndicesOnly
         }
         LaunchMode::App { .. }
+            if cfg!(feature = "lean") && !*GeneralSettings::as_ref(ctx).restore_session =>
+        {
+            persistence::PersistedDataScope::GuiWithoutSessionRestoration
+        }
+        LaunchMode::App { .. }
         | LaunchMode::CommandLine { .. }
         | LaunchMode::RemoteServerProxy
         | LaunchMode::Test { .. } => persistence::PersistedDataScope::Full,

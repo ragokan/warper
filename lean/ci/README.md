@@ -7,26 +7,43 @@ the same steps.
 1. Build: `lean/build.sh` builds `warp-oss` with `--no-default-features`, an explicit terminal
    feature list and the `lean` Cargo profile exactly as defined in `Cargo.toml`: no LTO, its
    default codegen units, no debug symbols, and stripped symbols. It prints the binary path.
-2. Package: `GIT_RELEASE_TAG=lean-vX.Y.Z lean/ci/bundle-macos.sh target/lean/warp-oss dist` writes
-   `warper-macos-arm64.zip` and `.dmg`. Tags must use `lean-vX.Y.Z` with an optional nonempty
-   `-prerelease` or `+build` suffix; a malformed tag fails packaging. `GIT_RELEASE_TAG` is set
-   only during packaging, for the plist and bundled `version.json`; it is unset during compilation.
-   Packaging does not invoke the private channel config installer or use Warp secrets.
-3. Checksums: `(cd dist && shasum -a 256 warper-macos-arm64.zip warper-macos-arm64.dmg > SHA256SUMS)`.
-   The in-app **Check for Updates…** command runs `warper-update`, which refuses an archive
-   without a matching `SHA256SUMS` entry.
-4. Publish: push `lean`, push an annotated `lean-vX.Y.Z` tag, then
+2. Package with the Developer ID Application identity of the Apple Developer account
+   `apple@ragokan.com` and a `notarytool` credential profile stored in the Keychain:
+
+   ```bash
+   GIT_RELEASE_TAG=lean-vX.Y.Z \
+     WARPER_SIGNING_IDENTITY='Developer ID Application: NAME (TEAMID)' \
+     WARPER_NOTARY_PROFILE=warper-notary \
+     bash lean/ci/bundle-macos.sh target/lean/warp-oss dist
+   ```
+
+   Provision the credential profile once with
+   `xcrun notarytool store-credentials warper-notary --apple-id apple@ragokan.com --team-id <TEAMID>`;
+   it prompts for the account's app-specific password and stores it in the Keychain.
+   Keep the same Apple team and `dev.warp.WarpOss` code identifier for updates. The tag accepts an
+   optional nonempty `-prerelease` or `+build` suffix. Set it only for packaging; it supplies
+   the plist and bundled `version.json`. The script writes `warper-macos-arm64.zip`,
+   `warper-macos-arm64.dmg`, and `SHA256SUMS` after signature and notarization checks.
+3. Publish: push `lean`, push an annotated `lean-vX.Y.Z` tag, then
    `gh release create lean-vX.Y.Z --repo ragokan/warper --verify-tag --title lean-vX.Y.Z
    --notes-file <notes> dist/warper-macos-arm64.zip dist/warper-macos-arm64.dmg dist/SHA256SUMS`.
    Check that `gh run list --repo ragokan/warper` shows no new run.
 
-Packaging signs the app ad hoc, verifies the signature, checks the bundle with
+Release packaging signs the Dock plug-in and the outer app with hardened runtime and secure
+timestamps. It notarizes the app and DMG, staples their tickets, and checks the extracted ZIP.
+The updater checks the archive checksum, bundle identifier, Developer ID signature, and
+the installed signing team when available. Packaging also checks the bundle with
 `verify-bundle.py` (plist, URL scheme, document types, usage descriptions, terminal services,
 authorized client, arm64 Mach-O header, Cow icon, Dock tile plug-in, resources, settings schema,
 licenses, the bundled `warper-update`, no `Resources/bin` CLI entry point, and `strings -a` finding
 no embedded `lean-ci` or `lean-v<digit>` marker), then extracts the zip into a fresh directory and
 checks it again. `codesign -dv --verbose=4` is printed. Packaging checks do not establish
 successful GUI startup.
+
+Do not launch a packaged candidate with only `HOME` overridden to isolate it. On macOS a bundled
+app resolves its database and preferences from the real home and defaults domain, so such a run
+shares the installed app's session database and can rewrite its window layout and defaults.
+Check a candidate in a separate macOS user account or on another Mac.
 
 The Oz and skill documentation under `resources/bundled/skills` is inert in the lean build. It
 remains bundled with the other resources; verification requires the `bundled/` directory.
@@ -41,15 +58,22 @@ gh workflow disable <workflow-id> --repo ragokan/warper
 
 ## Installing a release
 
-Extract `warper-macos-arm64.zip`, or mount the DMG, and move `Warper.app` to Applications. The
-app is ad-hoc signed, **not notarized**. On macOS 15+, try opening it once, then use **System
-Settings → Privacy & Security → Open Anyway** if you trust the downloaded build. See
-[Apple's Gatekeeper instructions](https://support.apple.com/en-us/102445). Alternatively, remove
-its quarantine attribute:
+Extract `warper-macos-arm64.zip`, or mount the DMG, and move `Warper.app` to Applications.
+The first Developer ID release may ask again for a Files & Folders grant made on an older
+ad-hoc build. Verify continuity by granting Desktop access to a shell in one signed version,
+updating through Warper, and repeating the command in the next version. Also run
+`codesign --verify --deep --strict` after launch and after changing the Dock icon.
+
+For local packaging, omit `GIT_RELEASE_TAG`:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Warper.app
+bash lean/ci/bundle-macos.sh target/lean/warp-oss dist
 ```
+
+This signs ad hoc by default. Set `WARPER_SIGNING_IDENTITY` to the same Apple Development
+identity for each local build if you want to test a stable local identity. Local artifacts are
+not notarized. See [Apple's Gatekeeper instructions](https://support.apple.com/en-us/102445)
+for older ad-hoc downloads.
 
 ## Local packaging checks
 

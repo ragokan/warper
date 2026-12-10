@@ -14,16 +14,23 @@ desktop notifications all show it. Warper supports macOS on Apple silicon only; 
 With Rust 1.92.0 and the upstream native build prerequisites installed:
 
 ```sh
-lean/build.sh
+lean/build.sh          # release-like binary in target/lean
+lean/build.sh --check  # type-check the same lean feature set
+lean/build.sh --dev    # incremental binary in target/debug
 ```
 
-This builds `warp-oss`, with `--locked --no-default-features`,
-profile `lean`, `lean` and `jemalloc`, and an explicit terminal feature list. It prints the binary
-path. Profile `lean` inherits release, keeps unwinding, removes debug info and symbols, and does
-no LTO: ThinLTO roughly doubled a rebuild's CPU time for 2-4% terminal throughput (measurements in
+All modes select `warp-oss`, with `--locked --no-default-features` and the same terminal
+features, including `lean` and `jemalloc`. Builds print the binary path. Profile `lean` inherits
+release, keeps unwinding, removes debug info and symbols, and disables cross-crate ThinLTO.
+ThinLTO roughly doubled a rebuild's CPU time for 2-4% terminal throughput (measurements in
 `PROGRESS.md`, 2026-12-03). Neither `release_bundle`, GUI/voice, crash reporting nor any NLD
 classifier/heuristic is selected. `gui` is an upstream voice dependency group; the binary still
 has the desktop GUI.
+
+The build script defaults to four Cargo jobs and uses `nice -n 10` to leave CPU time for
+interactive work. Set `CARGO_BUILD_JOBS=3` to limit parallelism further. The two development modes
+use the dev profile and reuse its incremental state in the same checkout. Use the release-like
+binary to benchmark terminal behavior and test packaging.
 
 Build and test on ragmini (Mac mini, Apple silicon, 24 GB), natively and one build at a time: the
 lean build of the `warp` crate alone peaks at about 10-12 GB in one `rustc` (fewer jobs barely
@@ -45,12 +52,15 @@ reference-fork code for this build.
 ## Install
 
 Download `warper-macos-arm64.zip` or `.dmg` from the latest `lean-v*` release of
-`ragokan/warper` and move `Warper.app` to Applications (see `lean/ci/README.md` for Gatekeeper).
-To package a local build the same way:
+`ragokan/warper` and move `Warper.app` to Applications. To package a local development build:
 
 ```sh
-GIT_RELEASE_TAG=lean-vX.Y.Z lean/ci/bundle-macos.sh target/lean/warp-oss dist
+bash lean/ci/bundle-macos.sh target/lean/warp-oss dist
 ```
+
+The [release procedure](ci/README.md) uses the publisher's Developer ID Application identity
+and notarization. macOS may ask for Files & Folders access once when upgrading from the old
+ad-hoc signature.
 
 Warper keeps `settings.toml` (and `keybindings.yaml`, themes, `avatar.*`) in `~/.warp-oss`, its
 data in `~/Library/Application Support/dev.warp.WarpOss` and its log in
@@ -234,13 +244,18 @@ fixes listed below also apply to default builds.
 | `crates/watcher/src/home_watcher.rs`, `crates/watcher/src/home_watcher_tests.rs` | Lean registers no watch on the home directory: its subscribers (MCP config, skills, global rules) are AI-only, and on macOS the non-recursive watch is an FSEvents stream over the whole home tree. The singleton stays so AI-only code that looks it up cannot panic. |
 | `crates/repo_metadata/src/local_model.rs`, `crates/repo_metadata/src/local_model_tests.rs` | Lean does not index (walk and recursively watch) every repository a session enters; the file tree, `@` menu, command-palette file search and AI context that read the index are all off. Repository detection itself, used by git status, is unchanged. |
 | `app/src/lean_update.rs`, `app/src/lean_update_tests.rs`, `app/src/settings_view/about_page.rs` | The About page shows the installed version (the bundle's `CFBundleShortVersionString`, which `warper-update` also reads), since lean compiles no release version into the binary and the page used to show `v#.##.###`. |
-| `app/src/appearance.rs` | With a custom app icon, lean writes it into the app bundle only when the bundle does not already carry it (private preference `WrittenBundleIcon` plus the bundle's `Icon\r` file); upstream rewrote it on the main thread at every launch, which cost about 200 ms before the first window on the user's Mac. |
+| `app/src/appearance.rs` | The packaged Cow icon stays in Finder. Custom Dock icons are applied in memory; Warper keeps the bundle sealed and avoids re-encoding an icon after each update. |
+| `lean/ci/bundle-macos.sh`, `lean/ci/entitlements.plist`, `lean/warper-update` | Tagged releases use one Developer ID team and notarization. The updater checks the installed team's identity before replacing a signed bundle. |
+| `app/src/terminal/{event,view,model/block}.rs` | Command completion uses exit status and timestamps without serializing output when restoration is disabled. Ordinary command history and notifications still update. Terminal bootstrap skips its MCP PATH write and repo navigation skips automatic LSP startup. |
+| `app/src/{lib.rs,persistence/mod.rs,persistence/sqlite.rs}` | With restore off, skip loading saved windows, panes and blocks; command history and global shortcuts still initialize. |
+| `app/src/terminal/{local_tty/terminal_manager.rs,view/use_agent_footer/mod.rs}`, `crates/warp_terminal/src/model/{ansi/mod.rs,grid/grid_handler.rs}` | Coalesce PTY wakeups, skip the disabled agent toolbar's per-output invalidation, start synchronized updates with a smaller buffer, and compact finished grids that fit in flat storage without dropping history. |
+| `lean/build.sh` | Cap default build parallelism and lower scheduling priority; `--check` and `--dev` use the same terminal features and separate incremental development artifacts. |
 | `crates/warpui/Cargo.toml`, `crates/warpui/build.rs`, `crates/warpui/src/platform/{mac,headless}/delegate.rs`, `app/Cargo.toml` | AVFoundation is linked only with the new `warpui` feature `microphone_access`, which the app's `voice_input` feature (part of upstream's `gui`) enables. Lean does not load the framework at launch; without the feature the microphone permission reads as not determined. |
 | `app/src/pane_group/{mod,mod_tests}.rs`, `app/src/terminal/view.rs`, `app/src/terminal/view_tests.rs`, `app/src/terminal/model/{session,terminal_model,terminal_model_tests}.rs`, `app/src/tui_test_support.rs` | Splitting a pane (Cmd+D/Ctrl+Shift+D, the other split bindings and the app menu's split items) whose active session is a warpified SSH session started by an interactive plain `ssh` command in a local session opens a local shell in the directory that `ssh` ran in, runs the same `ssh` command, and once that SSH session bootstraps on the same user and host, runs `cd` to the original pane's remote directory. It is a new connection, so a password or 2FA login prompts again. Splitting with a shell picked from the split menu, `ssh` commands with a remote command or `-T`, SSH-like commands (`gcloud compute ssh`, `mosh`) and SSH sessions started from a remote session split locally as before. Ungated and behavior-neutral: sessions record the command and directory of the block that started them (`SessionInfo::spawning_block`). |
 | `crates/warpui_core/src/fonts.rs`, `crates/warpui_core/src/platform/test/` | Ungated: concurrent `Cache::all_system_fonts` callers share one enumeration instead of each loading and registering every family. |
 | `crates/watcher/src/lib.rs`, `crates/watcher/src/lib_tests.rs` | Ungated: a `BulkFilesystemWatcher` starts its background thread (and the debouncer thread, which wakes every quarter of the debounce duration) with its first path command instead of at construction, so watchers that never watch anything cost no threads. |
 | `crates/warp_logging/src/native.rs` | Ungated: the log file records milliseconds (it recorded whole seconds), so startup can be timed from the log. |
-| `app/build.rs` | Ungated: MetalKit is no longer linked; nothing uses it, and every linked framework is loaded before `main`. |
+| `app/build.rs` | Ungated: MetalKit is no longer linked. The Dock plug-in follows Cargo's actual output directory and rebuilds when its resources change. |
 | `lean/ci/bundle-macos.sh` | Packaging uses the Cow icon instead of the blue OSS icon. macOS desktop notifications show the bundle's `CFBundleIconFile`, not the custom Finder icon that the app-icon setting writes, so the bundle itself must carry it. |
 | `app/src/features_lean_tests.rs`, `app/src/lib_tests.rs`, `app/src/settings/{ai,privacy}_tests.rs`, `app/src/uri/uri_tests.rs`, `app/src/settings_view/update_environment_form_tests.rs` | Policy, startup, privacy and hidden network-fetch regression checks. |
 
@@ -273,7 +288,8 @@ later measurements justify them. No GPU timing or storage/selection behavior cha
 - PTY reads wait for the terminal lock when the input buffer is full or drained, instead
   of spinning. Buffered EOF data is parsed before reading stops.
 - macOS windows skip drawing after an occlusion notification and request a redraw
-  when visible again; new windows default to visible.
+  when visible again; new windows default to visible. The host view coalesces pending AppKit
+  redraw requests and skips the dispatch while occluded.
 - Alt-screen hover reports respect the mouse-reporting setting, SGR mode and shared-session
   reader restrictions, as clicks and drags already do.
 - File watchers start their background and debouncer threads with the first watched path, not

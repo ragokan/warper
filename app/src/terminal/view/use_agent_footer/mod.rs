@@ -1314,12 +1314,11 @@ impl UseAgentToolbar {
     }
 
     pub(in crate::terminal) fn notify_and_notify_children(&mut self, ctx: &mut ViewContext<Self>) {
-        // Lean renders the toolbar only for the CLI agents it integrates, so other panes skip these
-        // per-wakeup repaints.
         if cfg!(feature = "lean")
-            && !self
-                .cli_agent(ctx)
-                .is_some_and(CLIAgent::is_enabled_in_build)
+            && (!AISettings::as_ref(ctx).cli_agent_toolbar_enabled()
+                || !self
+                    .cli_agent(ctx)
+                    .is_some_and(CLIAgent::is_enabled_in_build))
         {
             return;
         }

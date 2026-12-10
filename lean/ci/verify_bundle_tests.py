@@ -14,6 +14,20 @@ spec.loader.exec_module(bundle)
 
 
 class VerifyBundleTests(unittest.TestCase):
+    def test_tagged_package_requires_a_signing_identity(self):
+        script = Path(__file__).with_name("bundle-macos.sh")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "dist"
+            result = subprocess.run(
+                ["bash", str(script), "unneeded-binary", str(output)],
+                text=True,
+                capture_output=True,
+                env=dict(os.environ, GIT_RELEASE_TAG="lean-v1.2.3", WARPER_SIGNING_IDENTITY=""),
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("WARPER_SIGNING_IDENTITY", result.stderr)
+            self.assertFalse(output.exists())
+
     def test_macos_plist_release_version(self):
         source = Path(__file__).with_name("bundle-macos.sh").read_text()
         generator = source.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]

@@ -49,7 +49,7 @@ use crate::terminal::block_filter::BlockFilterQuery;
 use crate::terminal::block_list_element::GridType;
 use crate::terminal::event::{
     BlockCompletedEvent, BlockMetadataReceivedEvent, BlockType, BlockWorkingDirectoryUpdatedEvent,
-    Event, UserBlockCompleted,
+    CommandCompletion, Event, UserBlockCompleted,
 };
 use crate::terminal::event_listener::ChannelEventListener;
 use crate::terminal::model::GridStorage;
@@ -586,6 +586,12 @@ impl From<&Block> for BlockType {
                     let id = block.id().clone();
                     BlockType::User(UserBlockCompleted::new(
                         index,
+                        CommandCompletion {
+                            exit_code: block.exit_code,
+                            start_ts: block.start_ts,
+                            completed_ts: block.completed_ts,
+                            has_failed: block.has_failed(),
+                        },
                         lazy_block_field!(id, |block| Arc::new(SerializedBlock::from(block))),
                         lazy_block_field!(id, Block::command_to_string),
                         lazy_block_field!(id, Block::compute_command_with_obfuscated_secrets),

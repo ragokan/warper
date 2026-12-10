@@ -2121,6 +2121,43 @@ fn test_resize_finished_primary_with_full_grid_clear_behavior_uses_scrollback() 
 }
 
 #[test]
+fn finished_output_uses_flat_storage_when_the_transcript_fits() {
+    let mut grid = GridHandler::new_for_test_with_scroll_limit(5, 10, 5);
+    grid.input_at_cursor("first");
+    grid.goto(VisibleRow(1), 0);
+    grid.input_at_cursor("second");
+    grid.goto(VisibleRow(2), 0);
+    grid.input_at_cursor("third");
+
+    grid.finish();
+
+    assert_eq!(grid.total_rows(), 3);
+    assert_eq!(
+        grid.visible_rows(),
+        if warpui_core::lean::IS_LEAN { 1 } else { 3 }
+    );
+    assert_eq!(grid.num_lines_truncated(), 0);
+}
+
+#[test]
+fn finishing_output_does_not_drop_rows_to_make_it_compact() {
+    let mut grid = GridHandler::new_for_test_with_scroll_limit(3, 10, 1);
+    grid.input_at_cursor("first");
+    grid.goto(VisibleRow(1), 0);
+    grid.input_at_cursor("second");
+    grid.goto(VisibleRow(2), 0);
+    grid.input_at_cursor("third");
+    grid.linefeed();
+    grid.carriage_return();
+    grid.input_at_cursor("fourth");
+
+    grid.finish();
+
+    assert_eq!(grid.total_rows(), 4);
+    assert_eq!(grid.num_lines_truncated(), 0);
+}
+
+#[test]
 fn test_clear_line_left_preserves_adjacent_wide_char() {
     // Wide char at cols 2-3, cursor at col 1.  Clearing left should only
     // affect cols 0-1 and must not touch the wide char at cols 2-3.

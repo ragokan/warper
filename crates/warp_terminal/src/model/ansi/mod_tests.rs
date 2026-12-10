@@ -18,6 +18,17 @@ const UNENCODED_JSON_DCS_START: &[u8] = &[0x1b, 0x50, 0x24, 0x66];
 const DCS_END: &[u8] = &[0x9c];
 const DCS_END_7BIT: &[u8] = &[0x1b, 0x5c];
 
+#[test]
+fn synchronized_output_reserves_proportionately_for_small_frames() {
+    let mut output = SyncOutputState::Inactive;
+
+    output.activate();
+
+    let buffer = output.buffer_mut().expect("frame is active");
+    let expected = if IS_LEAN { 4096 } else { 2 * 1024 * 1024 };
+    assert_eq!(buffer.capacity(), expected);
+}
+
 struct MockHandler {
     index: CharsetIndex,
     charset: StandardCharset,

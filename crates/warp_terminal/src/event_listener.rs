@@ -64,8 +64,9 @@ impl ChannelEventListener {
     }
 
     pub fn send_wakeup_event(&self) {
-        if let Err(e) = self.wakeups_tx.try_send(()) {
-            log::warn!("Failed to send Wakeup event: {e:?}");
+        // A queued wakeup already tells the view to read the latest terminal state.
+        if let Err(async_channel::TrySendError::Closed(())) = self.wakeups_tx.try_send(()) {
+            log::warn!("Failed to send Wakeup event: channel closed");
         }
     }
 

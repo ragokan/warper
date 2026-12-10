@@ -539,10 +539,7 @@ void init_warp_nswindow(NSWindow<WarpWindowProtocol> *window, bool testMode, boo
 }
 
 - (void)setNeedsDisplayAsync {
-    NSView *contentView = [self contentView];
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [contentView setNeedsDisplay:YES];
-    });
+    [(WarpHostView *)self.contentView setNeedsDisplayAsync];
 }
 
 - (BOOL)performKeyEquivalent:(NSEvent *)event {
@@ -726,10 +723,7 @@ void init_warp_nswindow(NSWindow<WarpWindowProtocol> *window, bool testMode, boo
 }
 
 - (void)setNeedsDisplayAsync {
-    NSView *contentView = [self contentView];
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [contentView setNeedsDisplay:YES];
-    });
+    [(WarpHostView *)self.contentView setNeedsDisplayAsync];
 }
 
 - (void)closeWindowAsync:(BOOL)forceTermination {

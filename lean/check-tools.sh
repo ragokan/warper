@@ -25,6 +25,13 @@ assert {'lean', 'jemalloc', 'settings_file', 'ligatures', 'pluggable_notificatio
 assert not features & {'gui', 'voice_input', 'release_bundle', 'agent_mode', 'factory_mcp', 'crash_reporting'}
 assert not any(feature.startswith('nld_') for feature in features)
 PY
+[[ $("$repo/lean/build.sh" --dev) == "$work/target/debug/warp-oss" ]]
+[[ $(head -1 "$work/args") == build ]]
+grep -Fxq dev "$work/args"
+[[ -z $("$repo/lean/build.sh" --check) ]]
+[[ $(head -1 "$work/args") == check ]]
+grep -Fxq dev "$work/args"
+
 git init -q -b master "$work/upstream"
 git -C "$work/upstream" -c user.name=Check -c user.email=check@example.invalid commit -qm initial --allow-empty
 git clone -q "$work/upstream" "$work/fork"

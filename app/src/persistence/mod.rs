@@ -108,6 +108,8 @@ pub enum PersistedDataScope {
     /// The GUI app: everything, including window/tab/block session
     /// restoration and command history.
     Full,
+    /// The GUI with session restoration disabled.
+    GuiWithoutSessionRestoration,
     /// The `warp-tui` front-end: command history, cloud objects, user profiles,
     /// and agent/conversation state, but no GUI session restoration or pending
     /// object actions.
@@ -126,7 +128,9 @@ impl PersistedDataScope {
     fn command_history(self) -> bool {
         matches!(
             self,
-            PersistedDataScope::Full | PersistedDataScope::TuiFrontend
+            PersistedDataScope::Full
+                | PersistedDataScope::GuiWithoutSessionRestoration
+                | PersistedDataScope::TuiFrontend
         )
     }
 
@@ -137,7 +141,10 @@ impl PersistedDataScope {
 
     /// Pending object actions, which only the GUI consumes.
     fn gui_only_data(self) -> bool {
-        matches!(self, PersistedDataScope::Full)
+        matches!(
+            self,
+            PersistedDataScope::Full | PersistedDataScope::GuiWithoutSessionRestoration
+        )
     }
 }
 

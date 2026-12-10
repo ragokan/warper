@@ -48,10 +48,12 @@ fn main() -> Result<()> {
         println!("cargo:rerun-if-changed=DockTilePlugin/WarpDockTilePlugin.h");
         println!("cargo:rerun-if-changed=DockTilePlugin/Info.plist");
         println!("cargo:rerun-if-changed=DockTilePlugin/Makefile");
+        println!("cargo:rerun-if-changed=DockTilePlugin/Resources");
 
         let min_macos_version = env::var("MACOSX_DEPLOYMENT_TARGET")
             .expect("MACOSX_DEPLOYMENT_TARGET must be set for macos builds");
         let status = Command::new("make")
+            .arg("-B")
             .current_dir("DockTilePlugin")
             .env("MACOSX_DEPLOYMENT_TARGET", min_macos_version)
             .status()
@@ -61,8 +63,11 @@ fn main() -> Result<()> {
         }
 
         // Copy the dock tile plugin to the output directory
-        let profile = get_build_profile_name();
-        let target_dir = app_target_dir(&profile).expect("Failed to get app target directory");
+        let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR must be set"));
+        let target_dir = out_dir
+            .ancestors()
+            .nth(3)
+            .expect("Cargo OUT_DIR must be under <profile>/build/<package>/out");
         let plugin_src = Path::new("DockTilePlugin/WarpDockTilePlugin.docktileplugin");
         let plugin_dst = target_dir.join("WarpDockTilePlugin.docktileplugin");
 
@@ -212,19 +217,6 @@ fn generate_channel_config_if_needed(target_family: &str, target_os: &str) {
             panic!("Failed to write config to {}: {err}", config_path.display())
         });
     }
-}
-
-fn get_build_profile_name() -> String {
-    // The profile name is always the 3rd last part of the path (with 1 based indexing).
-    // e.g. /code/core/target/cli/build/my-build-info-9f91ba6f99d7a061/out
-    let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR must be set"));
-    out_dir
-        .ancestors()
-        .nth(3)
-        .and_then(Path::file_name)
-        .expect("could not get profile name")
-        .to_string_lossy()
-        .into_owned()
 }
 
 fn add_features(target_family: &str, target_os: &str) {

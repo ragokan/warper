@@ -33,6 +33,7 @@ use warp_core::features::FeatureFlag;
 use warp_core::{safe_debug, safe_error, safe_warn};
 use warp_errors::report_error;
 use warpui_core::color::ColorU;
+use warpui_core::lean::IS_LEAN;
 
 use super::kitty::parse_kitty_chunk;
 use crate::model::completions::{ShellCompletion, ShellCompletionUpdate};
@@ -279,8 +280,13 @@ impl SyncOutputState {
     fn activate(&mut self) {
         match self {
             Self::Inactive => {
+                let capacity = if IS_LEAN {
+                    4096
+                } else {
+                    SYNC_OUTPUT_MAX_BUFFER_SIZE.as_u64() as usize
+                };
                 *self = Self::Active {
-                    buffer: Vec::with_capacity(SYNC_OUTPUT_MAX_BUFFER_SIZE.as_u64() as usize),
+                    buffer: Vec::with_capacity(capacity),
                     last_activated_at: Instant::now(),
                 }
             }

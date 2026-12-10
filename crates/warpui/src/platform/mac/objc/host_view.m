@@ -46,6 +46,7 @@ void warp_marked_text_cleared(WarpHostView *);
 
     // Set only by occlusion notifications; new windows report visibility late.
     BOOL occluded;
+    BOOL displayScheduled;
 
     // The metal device for our layer.
     id metalDevice;
@@ -156,6 +157,15 @@ void warp_marked_text_cleared(WarpHostView *);
 - (void)setOccluded:(BOOL)isOccluded {
     occluded = isOccluded;
     if (!occluded) [self setNeedsDisplay:YES];
+}
+
+- (void)setNeedsDisplayAsync {
+    if (occluded || displayScheduled) return;
+    displayScheduled = YES;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      self->displayScheduled = NO;
+      if (!self->occluded) [self setNeedsDisplay:YES];
+    });
 }
 
 - (void)setAsyncCallback:(BOOL)shouldAsync {

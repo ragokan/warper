@@ -404,7 +404,11 @@ impl<S> TerminalManager<S> {
         PostWire: FnOnce(&mut Self, &ViewHandle<S>, &mut AppContext),
         BoxManager: FnOnce(Self) -> Box<dyn TerminalManagerTrait> + 'static,
     {
-        let (wakeups_tx, wakeups_rx) = async_channel::unbounded();
+        let (wakeups_tx, wakeups_rx) = if cfg!(feature = "lean") {
+            async_channel::bounded(1)
+        } else {
+            async_channel::unbounded()
+        };
         let (events_tx, events_rx) = async_channel::unbounded();
         let (executor_command_tx, executor_command_rx) = async_channel::unbounded();
         let (event_loop_tx, event_loop_rx) = mio_channel::channel();

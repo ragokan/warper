@@ -14,6 +14,7 @@
                        testMode:(BOOL)testMode;
 - (void)setAsyncCallback:(BOOL)shouldAsync;
 - (void)setOccluded:(BOOL)isOccluded;
+- (void)setNeedsDisplayAsync;
 - (void)setPresentsWithTransaction:(BOOL)presentsWithTransaction;
 - (BOOL)keyDownImpl:(NSEvent *)event;
 @end

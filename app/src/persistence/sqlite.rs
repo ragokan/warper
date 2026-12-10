@@ -2721,6 +2721,14 @@ fn read_sqlite_data(
             block_lists: Arc::new(restored_blocks),
             running_mcp_servers,
         })
+    } else if data_scope == PersistedDataScope::GuiWithoutSessionRestoration {
+        // The GUI registers its global window shortcuts via `open_from_restored`.
+        Some(AppState {
+            windows: Vec::new(),
+            active_window_index: None,
+            block_lists: Arc::default(),
+            running_mcp_servers: Vec::new(),
+        })
     } else {
         None
     };
