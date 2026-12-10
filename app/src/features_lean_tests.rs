@@ -8,6 +8,7 @@ fn lean_keeps_terminal_features_and_pins_services_off() {
         FeatureFlag::SettingsFile,
         FeatureFlag::NativeShellCompletions,
         FeatureFlag::Ligatures,
+        FeatureFlag::BoxDrawingGlyphs,
         FeatureFlag::PluggableNotifications,
         FeatureFlag::CodexPlugin,
     ] {

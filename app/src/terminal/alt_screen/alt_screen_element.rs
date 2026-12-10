@@ -10,7 +10,7 @@ use warp_util::user_input::UserInput;
 use warpui::elements::new_scrollable::{NewScrollableElement, ScrollableAxis};
 use warpui::elements::{Axis, Point as UiPoint, ScrollData, ScrollableElement};
 use warpui::event::{DispatchedEvent, InBoundsExt, KeyState, ModifiersState};
-use warpui::fonts::Properties;
+use warpui::fonts::{Properties, Weight};
 use warpui::geometry::rect::RectF;
 use warpui::geometry::vector::Vector2F;
 use warpui::platform::keyboard::KeyCode;
@@ -703,7 +703,7 @@ impl Element for AltScreenElement {
 
         let mut glyphs = CellGlyphCache::default();
 
-        let properties = Properties::default();
+        let properties = default_cell_properties(self.grid_render_params.font_weight);
 
         let padding_x = self.grid_render_params.size_info.padding_x_px();
 
@@ -1040,6 +1040,16 @@ impl ScrollableElement for AltScreenElement {
     }
 }
 
+/// Font properties of unstyled alt-screen cells.
+fn default_cell_properties(font_weight: Weight) -> Properties {
+    // Upstream draws full-screen apps at the default weight whatever the terminal font weight.
+    if cfg!(feature = "lean") {
+        Properties::default().weight(font_weight)
+    } else {
+        Properties::default()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
@@ -1059,6 +1069,20 @@ mod tests {
     use crate::test_util::terminal::{
         add_window_with_id_and_terminal, initialize_app_for_terminal_view,
     };
+
+    /// Lean draws full-screen apps in the terminal font weight, as the block list does.
+    #[test]
+    fn alt_screen_cells_use_the_terminal_font_weight() {
+        let expected = if cfg!(feature = "lean") {
+            Weight::Medium
+        } else {
+            Weight::Normal
+        };
+        assert_eq!(
+            default_cell_properties(Weight::Medium),
+            Properties::default().weight(expected)
+        );
+    }
 
     /// Lean samples the alt-screen background only while the CLI agent toolbar can use it.
     #[test]
