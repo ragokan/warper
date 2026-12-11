@@ -330,7 +330,7 @@ lean/sync.sh
 
 It fetches `upstream`, refuses a diverged master, fast-forwards master to upstream/master,
 enables repository-local Git `rerere`, then rebases main onto master. A conflict stops with
-the normal rebase state for manual resolution or abort. It never pushes and never edits remotes. A master checked out in another
+the normal rebase state for manual resolution or abort. It never pushes and never edits remotes. After each sync, remove `.github/dependabot.yml` again and keep vulnerability alerts and automated security fixes disabled through the API; dependencies are updated by hand, not by Dependabot. A master checked out in another
 worktree stops at `git switch master`; resolve that worktree ownership before retrying.
 
 `sync.sh` brings in every upstream change, new features included. To take only bug, performance
