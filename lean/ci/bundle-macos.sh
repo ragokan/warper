@@ -5,6 +5,7 @@ binary="${1:?Usage: bundle-macos.sh BINARY OUTPUT_DIRECTORY}"
 output="${2:?Usage: bundle-macos.sh BINARY OUTPUT_DIRECTORY}"
 tag="${GIT_RELEASE_TAG:-}"
 identity="${WARPER_SIGNING_IDENTITY:-}"
+notary="${WARPER_NOTARY_PROFILE:-}"
 sign_options=(--timestamp=none)
 if [[ -n "$tag" ]]; then
   if [[ ! "$tag" =~ ^lean-v[0-9]+\.[0-9]+\.[0-9]+([-+].+)?$ ]]; then
@@ -12,7 +13,6 @@ if [[ -n "$tag" ]]; then
     exit 1
   fi
   : "${identity:?Set WARPER_SIGNING_IDENTITY to the Developer ID Application identity}"
-  : "${WARPER_NOTARY_PROFILE:?Set WARPER_NOTARY_PROFILE to a notarytool Keychain profile}"
   sign_options=(--options runtime --timestamp)
 fi
 identity="${identity:--}"
@@ -99,8 +99,10 @@ python3 lean/ci/verify-bundle.py "$app"
 if [[ -n "$tag" ]]; then
   developer_id='anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
   codesign --verify "-R=identifier \"dev.warp.WarpOss\" and $developer_id" "$app"
+fi
+if [[ -n "$tag" && -n "$notary" ]]; then
   ditto -c -k --keepParent "$app" "$stage/notarize-app.zip"
-  xcrun notarytool submit "$stage/notarize-app.zip" --keychain-profile "$WARPER_NOTARY_PROFILE" --wait
+  xcrun notarytool submit "$stage/notarize-app.zip" --keychain-profile "$notary" --wait
   xcrun stapler staple "$app"
 fi
 
@@ -112,7 +114,7 @@ mkdir "$extracted"
 ditto -x -k "$zip" "$extracted"
 python3 lean/ci/verify-bundle.py "$extracted/Warper.app"
 codesign --verify --deep --strict --verbose=2 "$extracted/Warper.app"
-if [[ -n "$tag" ]]; then
+if [[ -n "$tag" && -n "$notary" ]]; then
   xcrun stapler validate "$extracted/Warper.app"
 fi
 
@@ -123,7 +125,9 @@ ln -s /Applications "$disk/Applications"
 hdiutil create -volname Warper -srcfolder "$disk" -format UDZO "$dmg"
 if [[ -n "$tag" ]]; then
   codesign --sign "$identity" --timestamp "$dmg"
-  xcrun notarytool submit "$dmg" --keychain-profile "$WARPER_NOTARY_PROFILE" --wait
+fi
+if [[ -n "$tag" && -n "$notary" ]]; then
+  xcrun notarytool submit "$dmg" --keychain-profile "$notary" --wait
   xcrun stapler staple "$dmg"
   xcrun stapler validate "$dmg"
 fi

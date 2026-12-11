@@ -28,6 +28,21 @@ class VerifyBundleTests(unittest.TestCase):
             self.assertIn("WARPER_SIGNING_IDENTITY", result.stderr)
             self.assertFalse(output.exists())
 
+    def test_tagged_package_does_not_require_notarization(self):
+        script = Path(__file__).with_name("bundle-macos.sh")
+        environment = dict(os.environ, GIT_RELEASE_TAG="lean-v1.2.3", WARPER_SIGNING_IDENTITY="Developer ID")
+        environment.pop("WARPER_NOTARY_PROFILE", None)
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                ["bash", str(script), "missing-binary", str(Path(directory) / "dist")],
+                text=True,
+                capture_output=True,
+                env=environment,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("WARPER_NOTARY_PROFILE", result.stderr)
+            self.assertIn("missing-binary", result.stderr)
+
     def test_macos_plist_release_version(self):
         source = Path(__file__).with_name("bundle-macos.sh").read_text()
         generator = source.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]

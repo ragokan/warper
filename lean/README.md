@@ -58,9 +58,9 @@ Download `warper-macos-arm64.zip` or `.dmg` from the latest `lean-v*` release of
 bash lean/ci/bundle-macos.sh target/lean/warp-oss dist
 ```
 
-The [release procedure](ci/README.md) uses the publisher's Developer ID Application identity
-and notarization. macOS may ask for Files & Folders access once when upgrading from the old
-ad-hoc signature.
+The [release procedure](ci/README.md) signs with the publisher's Developer ID Application
+identity and does not notarize, because releases are installed only on the publisher's own Macs.
+macOS may ask for Files & Folders access once when upgrading from the old ad-hoc signature.
 
 Warper keeps `settings.toml` (and `keybindings.yaml`, themes, `avatar.*`) in `~/.warp-oss`, its
 data in `~/Library/Application Support/dev.warp.WarpOss` and its log in
@@ -245,7 +245,7 @@ fixes listed below also apply to default builds.
 | `crates/repo_metadata/src/local_model.rs`, `crates/repo_metadata/src/local_model_tests.rs` | Lean does not index (walk and recursively watch) every repository a session enters; the file tree, `@` menu, command-palette file search and AI context that read the index are all off. Repository detection itself, used by git status, is unchanged. |
 | `app/src/lean_update.rs`, `app/src/lean_update_tests.rs`, `app/src/settings_view/about_page.rs` | The About page shows the installed version (the bundle's `CFBundleShortVersionString`, which `warper-update` also reads), since lean compiles no release version into the binary and the page used to show `v#.##.###`. |
 | `app/src/appearance.rs` | The packaged Cow icon stays in Finder. Custom Dock icons are applied in memory; Warper keeps the bundle sealed and avoids re-encoding an icon after each update. |
-| `lean/ci/bundle-macos.sh`, `lean/ci/entitlements.plist`, `lean/warper-update` | Tagged releases use one Developer ID team and notarization. The updater checks the installed team's identity before replacing a signed bundle. |
+| `lean/ci/bundle-macos.sh`, `lean/ci/entitlements.plist`, `lean/warper-update` | Tagged releases are signed by one Developer ID team; they are notarized only when a notary profile is set. The updater checks the installed team's identity before replacing a signed bundle. |
 | `app/src/terminal/{event,view,model/block}.rs` | Command completion uses exit status and timestamps without serializing output when restoration is disabled. Ordinary command history and notifications still update. Terminal bootstrap skips its MCP PATH write and repo navigation skips automatic LSP startup. |
 | `app/src/{lib.rs,persistence/mod.rs,persistence/sqlite.rs}` | With restore off, skip loading saved windows, panes and blocks; command history and global shortcuts still initialize. |
 | `app/src/terminal/{local_tty/terminal_manager.rs,view/use_agent_footer/mod.rs}`, `crates/warp_terminal/src/model/{ansi/mod.rs,grid/grid_handler.rs}` | Coalesce PTY wakeups, skip the disabled agent toolbar's per-output invalidation, start synchronized updates with a smaller buffer, and compact finished grids that fit in flat storage without dropping history. |

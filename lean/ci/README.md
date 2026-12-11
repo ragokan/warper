@@ -8,29 +8,32 @@ the same steps.
    feature list and the `lean` Cargo profile exactly as defined in `Cargo.toml`: no LTO, its
    default codegen units, no debug symbols, and stripped symbols. It prints the binary path.
 2. Package with the Developer ID Application identity of the Apple Developer account
-   `apple@ragokan.com` and a `notarytool` credential profile stored in the Keychain:
+   `apple@ragokan.com` (team `D676V23HQA`). Pin it by SHA-1, because ragmini's keychain also
+   holds Apple Development identities for the same team:
 
    ```bash
    GIT_RELEASE_TAG=lean-vX.Y.Z \
-     WARPER_SIGNING_IDENTITY='Developer ID Application: NAME (TEAMID)' \
-     WARPER_NOTARY_PROFILE=warper-notary \
-     bash lean/ci/bundle-macos.sh target/lean/warp-oss dist
+     WARPER_SIGNING_IDENTITY=E943A6C36D27AD5D2C4D88DD34FB1C0A06EE9208 \
+     bash lean/ci/bundle-macos.sh target/lean/warp-oss dist/lean-vX.Y.Z
    ```
 
-   Provision the credential profile once with
-   `xcrun notarytool store-credentials warper-notary --apple-id apple@ragokan.com --team-id <TEAMID>`;
-   it prompts for the account's app-specific password and stores it in the Keychain.
+   Releases are not notarized: Warper is installed only on the publisher's own Macs, through the
+   updater or over SSH, and neither marks the download for Gatekeeper. A copy downloaded with a
+   browser is blocked until it is allowed under Privacy & Security. To notarize, also set
+   `WARPER_NOTARY_PROFILE` to a profile stored with
+   `xcrun notarytool store-credentials <profile> --apple-id apple@ragokan.com --team-id D676V23HQA`.
    Keep the same Apple team and `dev.warp.WarpOss` code identifier for updates. The tag accepts an
    optional nonempty `-prerelease` or `+build` suffix. Set it only for packaging; it supplies
    the plist and bundled `version.json`. The script writes `warper-macos-arm64.zip`,
-   `warper-macos-arm64.dmg`, and `SHA256SUMS` after signature and notarization checks.
+   `warper-macos-arm64.dmg`, and `SHA256SUMS` after the signature checks.
 3. Publish: push `lean`, push an annotated `lean-vX.Y.Z` tag, then
    `gh release create lean-vX.Y.Z --repo ragokan/warper --verify-tag --title lean-vX.Y.Z
-   --notes-file <notes> dist/warper-macos-arm64.zip dist/warper-macos-arm64.dmg dist/SHA256SUMS`.
+   --notes-file <notes> dist/lean-vX.Y.Z/warper-macos-arm64.zip dist/lean-vX.Y.Z/warper-macos-arm64.dmg dist/lean-vX.Y.Z/SHA256SUMS`.
    Check that `gh run list --repo ragokan/warper` shows no new run.
 
 Release packaging signs the Dock plug-in and the outer app with hardened runtime and secure
-timestamps. It notarizes the app and DMG, staples their tickets, and checks the extracted ZIP.
+timestamps, and checks the extracted ZIP. With a notary profile it also notarizes the app and
+DMG and staples their tickets.
 The updater checks the archive checksum, bundle identifier, Developer ID signature, and
 the installed signing team when available. Packaging also checks the bundle with
 `verify-bundle.py` (plist, URL scheme, document types, usage descriptions, terminal services,
