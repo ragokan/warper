@@ -3,7 +3,7 @@ use settings_value::SettingsValue;
 use super::*;
 
 #[test]
-fn lean_input_spacing_is_compact() {
+fn input_spacing_is_normal_for_universal_input() {
     use warpui::App;
 
     App::test((), |app| async move {
@@ -19,14 +19,11 @@ fn lean_input_spacing_is_compact() {
             TerminalSettings::as_ref(ctx)
                 .terminal_input_spacing(warpui::elements::DEFAULT_UI_LINE_HEIGHT_RATIO, ctx)
         });
-        if cfg!(feature = "lean") {
-            assert_eq!(spacing.editor_bottom_padding, 4.);
-            assert_eq!(spacing.prompt_to_editor_padding, 0.);
-            assert_eq!(spacing.block_padding.padding_top, 0.3);
-        } else {
-            assert_eq!(spacing.editor_bottom_padding, 20.);
-            assert_eq!(spacing.prompt_to_editor_padding, 10.);
-        }
+        // Universal input uses normal spacing upstream (stable Warp included);
+        // lean does not override it.
+        assert_eq!(spacing.editor_bottom_padding, 20.);
+        assert_eq!(spacing.prompt_to_editor_padding, 10.);
+        assert_eq!(spacing.block_padding.padding_top, 1.1);
     });
 }
 

@@ -157,27 +157,23 @@ impl Input {
         );
 
         // If the file tree is enabled, don't include the top margin for UDI so that the UDI is flush with the
-        // file tree. Lean keeps the bottom input flush with the pane on every side.
-        let margin_top = if cfg!(feature = "lean")
-            || (FeatureFlag::FileTree.is_enabled() && self.is_input_at_top(&model, app))
+        // file tree.
+        let margin_top = if FeatureFlag::FileTree.is_enabled() && self.is_input_at_top(&model, app)
         {
             0.
         } else {
             6.
         };
-        let side_margin = if cfg!(feature = "lean") { 0. } else { 6. };
 
         // Wrap the stack in a container with background and border styling based on focus
         let mut container = Container::new(
             SavePosition::new(stack.finish(), &self.status_free_input_save_position_id()).finish(),
         )
-        .with_margin_bottom(side_margin)
-        .with_margin_left(side_margin)
-        .with_margin_right(side_margin)
+        .with_margin_bottom(6.)
+        .with_margin_left(6.)
+        .with_margin_right(6.)
         .with_margin_top(margin_top)
-        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(
-            if cfg!(feature = "lean") { 0. } else { 8. },
-        )));
+        .with_corner_radius(CornerRadius::with_all(Radius::Pixels(8.)));
 
         // Apply styling based on focus state
         if self.is_pane_focused(app) {

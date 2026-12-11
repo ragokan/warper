@@ -16506,7 +16506,7 @@ impl Input {
             self.should_show_universal_developer_input(app) || FeatureFlag::AgentView.is_enabled();
 
         let is_compact_mode =
-            matches!(terminal_settings.spacing_mode.value(), SpacingMode::Compact if !cfg!(feature = "lean"))
+            matches!(terminal_settings.spacing_mode.value(), SpacingMode::Compact)
                 && !is_udi_style_spacing;
 
         // In compact mode, allocate some extra padding for the Vim status bar.
@@ -17207,7 +17207,14 @@ impl View for Input {
         {
             self.render_terminal_input(app)
         } else if !FeatureFlag::AgentView.is_enabled() && is_universal_input {
-            self.render_universal_developer_input(app)
+            // Stable Warp enables AgentView and renders terminal mode through
+            // render_terminal_input; lean keeps AgentView off, so use that
+            // upstream layout for universal input here too.
+            if cfg!(feature = "lean") {
+                self.render_terminal_input(app)
+            } else {
+                self.render_universal_developer_input(app)
+            }
         } else {
             self.render_classic_input(app)
         }
