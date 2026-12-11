@@ -3,6 +3,34 @@ use settings_value::SettingsValue;
 use super::*;
 
 #[test]
+fn lean_input_spacing_is_compact() {
+    use warpui::App;
+
+    App::test((), |app| async move {
+        app.add_singleton_model(TerminalSettings::new_with_defaults);
+        app.add_singleton_model(crate::settings::InputSettings::new_with_defaults);
+        app.add_singleton_model(
+            crate::terminal::session_settings::SessionSettings::new_with_defaults,
+        );
+        app.add_singleton_model(
+            crate::terminal::block_list_settings::BlockListSettings::new_with_defaults,
+        );
+        let spacing = app.read(|ctx| {
+            TerminalSettings::as_ref(ctx)
+                .terminal_input_spacing(warpui::elements::DEFAULT_UI_LINE_HEIGHT_RATIO, ctx)
+        });
+        if cfg!(feature = "lean") {
+            assert_eq!(spacing.editor_bottom_padding, 4.);
+            assert_eq!(spacing.prompt_to_editor_padding, 0.);
+            assert_eq!(spacing.block_padding.padding_top, 0.3);
+        } else {
+            assert_eq!(spacing.editor_bottom_padding, 20.);
+            assert_eq!(spacing.prompt_to_editor_padding, 10.);
+        }
+    });
+}
+
+#[test]
 fn osc52_default_is_deny() {
     assert_eq!(Osc52ClipboardAccess::default(), Osc52ClipboardAccess::Deny);
 }

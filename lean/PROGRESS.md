@@ -1,5 +1,14 @@
 # Lean build progress
 
+## 2026-12-11 — 0.4.5 candidate: bottom input flush with the pane
+
+- Why: the user asked for the input at the bottom to have no space around it, like the original Warp app, and to see the result before anything is released. Lean forced normal input spacing (20 pt editor bottom padding, 10 pt prompt-to-editor padding), and the universal input added 6 pt margins and an 8 pt corner radius, so the pinned-bottom box floated inside the pane.
+- Change (lean only, gated on `cfg!(feature = "lean")`): `TerminalSettings::terminal_input_spacing` returns compact spacing under lean, ahead of the universal-input force-normal check that would otherwise hide it, and the universal container's margins and corner radius are 0 under lean. Block spacing (`terminal_spacing`) is unchanged, as is the default build.
+- Tests: new `lean_input_spacing_is_compact` asserts editor bottom padding 4 / prompt-to-editor 0 / block top padding 0.3 cells under lean and 20 / 10 otherwise; it failed before the change (`left: 20.0, right: 4.0`) and passes after in both the lean-features and default builds. `terminal::settings::tests` under lean: 7 passed. Lean Clippy reported nothing in the changed files after fixing one unused `mut` in the new test; the three changed files are rustfmt-clean.
+- Build and packaging (candidate only, not released or installed): `lean/build.sh` on ragmini, 700.9 s wall, 2247.6 s user, 12.0 GB peak RSS; packaged as `lean-v0.4.5` with the Developer ID identity pinned by SHA-1 (`E943A6C3...EE9208`, hardened runtime, no notarization). `verify-bundle.py` and strict `codesign` passed on the app and the extracted ZIP; plist `WarpVersion` is `lean-v0.4.5`, team `D676V23HQA`. ZIP SHA-256 `497913dba884577f0c73aee0c2f26be5de241d370e944bd55eacd157f1299d83`, DMG `7f0deb8a529a82a2c6649c6ddaea4da520e4b037f5bcbfc4bf598d695ddd3d7b`.
+- Screenshots: the candidate and the installed 0.4.4 were each launched in the background at the same 1200x800 frame with an empty prompt and quit by PID; `~/.local/state/warper-repo-move/screenshots/before-0.4.4.png` and `after-0.4.5.png`. Release and installation wait for the user's approval of the after image.
+- Not checked: classic and terminal input layouts beyond the shared spacing value; multi-line editor growth; the updater installing this candidate (it is not published yet).
+
 ## 2026-12-11 — 0.4.4: Developer ID signing without notarization
 
 - Why: Apple approved `apple@ragokan.com`, and the user said Warper is not published, only installed on their own Macs, so notarization adds nothing: the updater and SSH installs never set the quarantine flag that makes Gatekeeper assess an app. The user's manager session made the account's Developer ID Application certificate the shared signing identity for their apps (pinned by SHA-1, no notarization).

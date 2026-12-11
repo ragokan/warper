@@ -239,12 +239,12 @@ impl TerminalSettings {
         line_height_ratio: f32,
         ctx: &AppContext,
     ) -> TerminalSpacing {
+        if cfg!(feature = "lean") {
+            return TerminalSpacing::compact(line_height_ratio, ctx);
+        }
         let should_force_normal_spacing =
             InputSettings::as_ref(ctx).is_universal_developer_input_enabled(ctx);
         if should_force_normal_spacing {
-            return TerminalSpacing::normal(line_height_ratio, ctx);
-        }
-        if cfg!(feature = "lean") {
             return TerminalSpacing::normal(line_height_ratio, ctx);
         }
         match *self.spacing_mode {

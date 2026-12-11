@@ -231,6 +231,7 @@ fixes listed below also apply to default builds.
 | `crates/warp_core/src/cli_agent_protocol.rs`, `crates/warp_terminal/src/local_tty/{unix,windows/environment}.rs` | New shells get `WARP_CLI_AGENT_PROTOCOL_VERSION` without `HOANotifications`, so CLI-agent plugins send the structured notifications lean handles. |
 | `app/src/workspace/mod.rs` | Disables hidden settings/Drive search shortcuts and macOS Oz install actions. |
 | `app/src/terminal/universal_developer_input.rs` | Hides the AI mode/context/model toolbar while keeping the normal command editor and saved input style. |
+| `app/src/terminal/settings.rs`, `app/src/terminal/settings_tests.rs`, `app/src/terminal/input/universal.rs` | Lean keeps the bottom input flush with the pane: input spacing is compact (editor bottom padding 4 and prompt-to-editor padding 0, ahead of the universal-input force-normal check), and the universal container has no margins or corner radius. Block spacing stays normal; the default build is unchanged. |
 | `app/src/workspace/view.rs` | Hides and disables the legacy AI assistant fallback and removes changelog/billing/referral menu entries. |
 | `app/src/uri/mod.rs` | Ignores AI, cloud-agent, MCP, Drive, shared-session and auth deep links and the Account settings route; keeps normal terminal URLs. |
 | `app/src/changelog_model.rs` | Rejects every changelog request, including explicit actions. |
