@@ -23312,7 +23312,7 @@ impl Workspace {
         let ssh_settings = SshSettings::as_ref(app);
 
         let is_compact_mode =
-            matches!(terminal_settings.spacing_mode.value(), SpacingMode::Compact);
+            !cfg!(feature = "lean") && matches!(terminal_settings.spacing_mode.value(), SpacingMode::Compact);
         if is_compact_mode {
             context.set.insert(flags::COMPACT_MODE_CONTEXT_FLAG);
         }
