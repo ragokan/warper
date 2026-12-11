@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-use itertools::{Itertools, Position};
+use itertools::Itertools;
 use warpui::elements::{
     CrossAxisAlignment, Flex, Hoverable, MainAxisSize, MouseStateHandle, ParentElement, Shrinkable,
 };
