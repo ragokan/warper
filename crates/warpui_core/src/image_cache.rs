@@ -275,11 +275,13 @@ impl Asset for ImageType {
         // SVGs are not handled by the guess_format helper function, so we have to manually check
         // if it's an SVG ourselves.
         if data.first() == Some(&b'<') {
-            let options = usvg::Options {
-                fontdb: SVG_FONT_DB.clone(),
+            let options = usvg::Options::default();
+            let font_resolver = usvg::FontdbResolver::new(|| SVG_FONT_DB.clone());
+            let resolvers = usvg::Resolvers {
+                font: &font_resolver,
                 ..Default::default()
             };
-            let svg = Rc::new(usvg::Tree::from_data(data, &options)?);
+            let svg = Rc::new(usvg::Tree::from_data(data, &options, &resolvers)?);
             return Ok(ImageType::Svg { svg });
         }
 
