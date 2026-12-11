@@ -2,7 +2,7 @@ name: Lean release
 
 on:
   push:
-    branches: [lean-ci]
+    branches: [main]
     tags: ['lean-v*']
 
 permissions:

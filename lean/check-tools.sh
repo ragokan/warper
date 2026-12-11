@@ -36,7 +36,7 @@ git init -q -b master "$work/upstream"
 git -C "$work/upstream" -c user.name=Check -c user.email=check@example.invalid commit -qm initial --allow-empty
 git clone -q "$work/upstream" "$work/fork"
 git -C "$work/fork" remote rename origin upstream
-git -C "$work/fork" switch -qc lean
+git -C "$work/fork" switch -qc main
 mkdir "$work/fork/lean"
 cp "$repo/lean/sync.sh" "$work/fork/lean/"
 git -C "$work/fork" add lean/sync.sh
@@ -45,10 +45,10 @@ printf 'new upstream\n' > "$work/upstream/new-file"
 git -C "$work/upstream" add new-file
 git -C "$work/upstream" -c user.name=Check -c user.email=check@example.invalid commit -qm update
 GIT_COMMITTER_NAME=Check GIT_COMMITTER_EMAIL=check@example.invalid "$work/fork/lean/sync.sh"
-[[ $(git -C "$work/fork" branch --show-current) == lean ]]
+[[ $(git -C "$work/fork" branch --show-current) == main ]]
 [[ $(git -C "$work/fork" rev-parse master) == "$(git -C "$work/upstream" rev-parse master)" ]]
 [[ $(git -C "$work/fork" config --local --get rerere.enabled) == true ]]
-git -C "$work/fork" merge-base --is-ancestor master lean
+git -C "$work/fork" merge-base --is-ancestor master main
 printf 'dirty\n' > "$work/fork/dirty"
 if "$work/fork/lean/sync.sh" 2>/dev/null; then
     echo 'sync accepted a dirty worktree' >&2

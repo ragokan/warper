@@ -1,6 +1,6 @@
 # Warper
 
-A terminal-focused, **fully offline** `warp-oss` build from branch `lean`. It never signs in,
+A terminal-focused, **fully offline** `warp-oss` build from branch `main`. It never signs in,
 never contacts Warp's servers and takes its settings only from the local `settings.toml`. Stable
 Warp's files are read only. `master` stays at upstream; nothing is pushed by this tooling.
 
@@ -320,14 +320,14 @@ user defaults (`dev.warp.WarpOss`) are still the real ones.
 
 ## Sync with upstream
 
-Start on `lean` with a clean worktree:
+Start on `main` with a clean worktree:
 
 ```sh
 lean/sync.sh
 ```
 
 It fetches `upstream`, refuses a diverged master, fast-forwards master to upstream/master,
-enables repository-local Git `rerere`, then rebases lean onto master. A conflict stops with
+enables repository-local Git `rerere`, then rebases main onto master. A conflict stops with
 the normal rebase state for manual resolution or abort. It never pushes and never edits remotes. A master checked out in another
 worktree stops at `git switch master`; resolve that worktree ownership before retrying.
 

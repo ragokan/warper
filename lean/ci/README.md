@@ -26,7 +26,7 @@ the same steps.
    optional nonempty `-prerelease` or `+build` suffix. Set it only for packaging; it supplies
    the plist and bundled `version.json`. The script writes `warper-macos-arm64.zip`,
    `warper-macos-arm64.dmg`, and `SHA256SUMS` after the signature checks.
-3. Publish: push `lean`, push an annotated `lean-vX.Y.Z` tag, then
+3. Publish: push `main`, push an annotated `lean-vX.Y.Z` tag, then
    `gh release create lean-vX.Y.Z --repo ragokan/warper --verify-tag --title lean-vX.Y.Z
    --notes-file <notes> dist/lean-vX.Y.Z/warper-macos-arm64.zip dist/lean-vX.Y.Z/warper-macos-arm64.dmg dist/lean-vX.Y.Z/SHA256SUMS`.
    Check that `gh run list --repo ragokan/warper` shows no new run.
