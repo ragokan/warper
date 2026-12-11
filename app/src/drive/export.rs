@@ -271,7 +271,7 @@ impl ExportManager {
 
                 let mut serializer = serde_yaml::Serializer::new(Vec::new());
                 export_serialize(&workflow.model().data, &mut serializer, ctx)?;
-                let data = serializer.into_inner();
+                let data = serializer.into_inner()?;
 
                 (workflow.model().data.name().to_owned(), "yaml", data)
             }

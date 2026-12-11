@@ -110,7 +110,7 @@ where
                 1.,
                 render_breadcrumb(
                     &breadcrumb,
-                    matches!(position, Position::Last | Position::Only),
+                    position.is_last(),
                     appearance,
                 )
                 .on_click(move |ctx, app, _| on_click(ctx, app, &breadcrumb.breadcrumb))

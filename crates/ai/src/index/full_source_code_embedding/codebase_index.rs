@@ -2046,7 +2046,9 @@ impl CodebaseIndex {
                         if let Ok(file_contents) = std::fs::read_to_string(&file_path) {
                             let mut hasher = sha2::Sha256::new();
                             hasher.update(file_contents.as_bytes());
-                            let current_hash = format!("{:x}", hasher.finalize());
+                            let digest = hasher.finalize();
+                            let current_hash: String =
+                                digest.iter().map(|b| format!("{b:02x}")).collect();
                             if current_hash != *file_contents_hash {
                                 changed_files.upsertions.insert(file_path.clone());
                                 return Ok(());

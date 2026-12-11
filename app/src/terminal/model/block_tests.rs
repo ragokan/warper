@@ -26,7 +26,7 @@ impl float_cmp::ApproxEq for BlockSection {
         // amount of _accumulated_ floating-point error.
         let mut margin: Self::Margin = margin.into();
         if margin.epsilon < f64::EPSILON * 3. {
-            margin = margin.epsilon(f64::EPSILON * 3.);
+            margin.epsilon = f64::EPSILON * 3.;
         }
 
         match (self, other) {

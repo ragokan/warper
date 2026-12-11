@@ -191,7 +191,10 @@ impl MerkleHash {
     }
 
     fn from_digest(digest: Sha256) -> Self {
-        Self(Arc::new(digest.finalize()))
+        let finalized = digest.finalize();
+        let mut out: GenericArray<u8, <Sha256 as OutputSizeUser>::OutputSize> = Default::default();
+        out.copy_from_slice(&finalized);
+        Self(Arc::new(out))
     }
 }
 

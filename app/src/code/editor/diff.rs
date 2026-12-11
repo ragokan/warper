@@ -707,7 +707,7 @@ impl DiffModel {
 /// `new_index`. When that happens, we end up with a deletion hunk and an addition hunk for
 /// the same logical change. Coalesce those into a single Replacement entry.
 fn coalesce_replacements<'a>(
-    diffs: &'a TextDiff<'a, 'a, 'a, str>,
+    diffs: &'a TextDiff<'a, 'a, str>,
     deletion_mapping: &mut HashMap<usize, Range<usize>>,
     change_mapping: &mut RangeMap<usize, ChangeType>,
 ) {
@@ -763,7 +763,7 @@ fn coalesce_replacements<'a>(
 /// Return order: (deletions, insertions)
 fn record_replacement<'a>(
     replace_op: &DiffOp,
-    diffs: &'a TextDiff<'a, 'a, 'a, str>,
+    diffs: &'a TextDiff<'a, 'a, str>,
 ) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
     let mut old_offset = 0;
     let mut new_offset = 0;

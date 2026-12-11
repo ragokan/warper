@@ -152,16 +152,16 @@ diesel = { version = "2.3.8", default-features = false }
 directories = "6.0"
 dunce = "1.0.1"
 enum-iterator = "1.1.3"
-env_logger = "0.10.0"
+env_logger = "0.11.13"
 event-listener = "5.4.0"
-float-cmp = "0.9.0"
+float-cmp = "0.10.0"
 font-kit = { git = "https://github.com/warpdotdev/font-kit", rev = "a04b225ecb639bb850f21d05212cfdc7465000f3", default-features = false, features = [
   "source",
 ] }
 futures = { version = "0.3", features = ["executor", "thread-pool"] }
 futures-lite = "1.13.0"
 futures-util = { version = "0.3", default-features = false }
-fs4 = { version = "0.13.1", features = ["sync"] }
+fs4 = { version = "1.1.1", features = ["sync"] }
 get-size = { version = "0.1.4", features = ["derive"] }
 globset = "0.4.18"
 gloo = { version = "0.11.0", default-features = false, features = [
@@ -186,7 +186,7 @@ image = { version = "0.25.9", default-features = false, features = [
 ] }
 instant = { version = "0.1.12", features = ["wasm-bindgen"] }
 iso8601-duration = { version = "0.2.0", features = ["chrono", "serde"] }
-itertools = "0.14.0"
+itertools = "0.15.0"
 jaq-json = { version = "2.0", features = ["serde"] }
 # Disabling the default `formats` feature is intended to avoid pulling in
 # CBOR/TOML/XML/YAML support, but `jaq-all` currently depends on `jaq-fmts`
@@ -221,7 +221,7 @@ openh264 = "0.8"
 static_assertions = "1.1.0"
 url = "2.5.4"
 urlocator = "0.1.4"
-mockall = "0.13.1"
+mockall = "0.15.0"
 objc = "0.2"
 objc2 = "0.6.3"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSScreen", "objc2-core-foundation"] }
@@ -234,7 +234,7 @@ objc2-quartz-core = { version = "0.3.2", default-features = false }
 dispatch2 = { version = "0.3.0", default-features = false, features = ["std", "block2"] }
 once_cell = "1.20.2"
 ordered-float = { version = "3.0.0", features = ["serde"] }
-parking_lot = "0.12.1"
+parking_lot = "0.13.0"
 pathfinder_color = "0.5"
 pathfinder_geometry = "0.5.1"
 pin-project = "1.0.10"
@@ -243,7 +243,7 @@ prost = "0.14.3"
 prost-build = "0.14.3"
 prost-reflect = "0.16.3"
 prost-types = "0.14.3"
-qrcode = { version = "0.14.1", default-features = false }
+qrcode = { version = "0.15.0", default-features = false }
 rand = "0.8.6"
 rangemap = "1.3.0"
 reqwest = { version = "0.13", features = [
@@ -279,15 +279,15 @@ serde-bytes-repr = "0.3"
 serde_json = { version = "1.0", features = ["raw_value"] }
 serde_urlencoded = "0.7"
 serde_with = "^3.21"
-serde_yaml = "0.8"
+serde_yaml = "0.9"
 session-sharing-protocol = { git = "https://github.com/warpdotdev/session-sharing-protocol.git", rev = "f86afe16e65a56ecb9c062c961fcd91167192e9f" }
-similar = { version = "2.7", features = ["inline"] }
+similar = { version = "3.2", features = ["inline"] }
 simplelog = "0.12.2"
 smallvec = "1.6.1"
-smol_str = "0.2.2"
+smol_str = "0.3.7"
 strsim = "0.11"
-strum = "0.27"
-strum_macros = "0.27"
+strum = "0.28"
+strum_macros = "0.28"
 tempfile = "3.8.0"
 thiserror = "2.0.17"
 tokio = "1.47.1"
@@ -344,9 +344,9 @@ unicode-segmentation = "1.11.0"
 unicode-width = "0.1.12"
 uuid = { version = "1.1.2", features = ["v4", "v5", "serde", "js"] }
 vec1 = { version = "1.8.0", features = ["serde"] }
-version-compare = "0.1"
+version-compare = "0.2"
 vte = { git = "https://github.com/warpdotdev/vte.git", rev = "4b399c87b63ba88f45709edaa6383fc519f6c900", default-features = false }
-walkdir = "2"
+walkdir = "3"
 warp-workflows = { git = "https://github.com/warpdotdev/workflows", rev = "793a98ddda6ef19682aed66364faebd2829f0e01" }
 warp_multi_agent_api = { git = "https://github.com/warpdotdev/warp-proto-apis.git", rev = "c5aa18336af009426711f997591480d701280cf2" }
 wasm-bindgen = "0.2.89"
@@ -390,7 +390,7 @@ regex = "1.11.1"
 regex-automata = "0.4.6"
 dirs = "6.0.0"
 rayon = "1.10.0"
-sha2 = "0.10"
+sha2 = "0.11"
 shellexpand = "3.1.1"
 warp-command-signatures = { git = "https://github.com/warpdotdev/command-signatures.git", rev = "48fd7aa5b7b4d99f5db57d1c5a25c47c05567fcf", default-features = false }
 winit = { git = "https://github.com/warpdotdev/winit.git", rev = "14db95a686387211d57cf2afd1d908b2d82a20fe" }
