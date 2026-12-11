@@ -239,6 +239,27 @@ const MONOKAI_PRO_DARKER_BRIGHT_COLORS: AnsiColors = AnsiColors::new(
     AnsiColor::from_u32(0xF7F1FFFF),
 );
 
+const MONOKAI_PRO_DARKER_PLUS_PLUS_NORMAL_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x1C1C1CFF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+const MONOKAI_PRO_EVEN_DARKER_NORMAL_COLORS: AnsiColors = AnsiColors::new(
+    AnsiColor::from_u32(0x1B1B1BFF),
+    AnsiColor::from_u32(0xFC618DFF),
+    AnsiColor::from_u32(0x7BD88FFF),
+    AnsiColor::from_u32(0xFCE566FF),
+    AnsiColor::from_u32(0x6AB0F3FF),
+    AnsiColor::from_u32(0x948AE3FF),
+    AnsiColor::from_u32(0x5AD4E6FF),
+    AnsiColor::from_u32(0xF7F1FFFF),
+);
+
 const MONOKAI_PRO_DARKEST_NORMAL_COLORS: AnsiColors = AnsiColors::new(
     AnsiColor::from_u32(0x191919FF),
     AnsiColor::from_u32(0xFC618DFF),
@@ -303,6 +324,20 @@ pub(super) fn adeberry_colors() -> TerminalColors {
 pub(super) fn monokai_pro_darker_colors() -> TerminalColors {
     TerminalColors::new(
         MONOKAI_PRO_DARKER_NORMAL_COLORS,
+        MONOKAI_PRO_DARKER_BRIGHT_COLORS,
+    )
+}
+
+pub(super) fn monokai_pro_darker_plus_plus_colors() -> TerminalColors {
+    TerminalColors::new(
+        MONOKAI_PRO_DARKER_PLUS_PLUS_NORMAL_COLORS,
+        MONOKAI_PRO_DARKER_BRIGHT_COLORS,
+    )
+}
+
+pub(super) fn monokai_pro_even_darker_colors() -> TerminalColors {
+    TerminalColors::new(
+        MONOKAI_PRO_EVEN_DARKER_NORMAL_COLORS,
         MONOKAI_PRO_DARKER_BRIGHT_COLORS,
     )
 }
@@ -416,6 +451,32 @@ pub(super) fn monokai_pro_darker() -> WarpTheme {
         monokai_pro_darker_colors(),
         None,
         Some("Monokai Pro Darker".to_string()),
+    )
+}
+
+pub(super) fn monokai_pro_darker_plus_plus() -> WarpTheme {
+    WarpTheme::new(
+        Fill::Solid(ColorU::from_u32(0x1C1C1CFF)),
+        ColorU::from_u32(0xF7F1FFFF),
+        Fill::Solid(ColorU::from_u32(0xBAB6C0FF)),
+        None,
+        Some(Details::Darker),
+        monokai_pro_darker_plus_plus_colors(),
+        None,
+        Some("Monokai Pro Darker++".to_string()),
+    )
+}
+
+pub(super) fn monokai_pro_even_darker() -> WarpTheme {
+    WarpTheme::new(
+        Fill::Solid(ColorU::from_u32(0x1B1B1BFF)),
+        ColorU::from_u32(0xF7F1FFFF),
+        Fill::Solid(ColorU::from_u32(0xBAB6C0FF)),
+        None,
+        Some(Details::Darker),
+        monokai_pro_even_darker_colors(),
+        None,
+        Some("Monokai Pro Even Darker".to_string()),
     )
 }
 

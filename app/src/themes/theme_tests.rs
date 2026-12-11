@@ -485,3 +485,52 @@ fn in_memory_theme_generation_test() {
         )
     );
 }
+
+#[test]
+fn built_in_themes_default_and_fallback() {
+    let config = WarpThemeConfig::new();
+    let mut kinds: Vec<ThemeKind> = config.theme_items().map(|(kind, _)| kind.clone()).collect();
+    kinds.sort();
+    if cfg!(feature = "lean") {
+        assert_eq!(
+            kinds,
+            vec![
+                ThemeKind::MonokaiProDarker,
+                ThemeKind::MonokaiProDarkerPlusPlus,
+                ThemeKind::MonokaiProEvenDarker,
+                ThemeKind::MonokaiProDarkest,
+            ]
+        );
+        assert_eq!(ThemeKind::default(), ThemeKind::MonokaiProDarker);
+        let system = SelectedSystemThemes::default();
+        assert_eq!(system.light, ThemeKind::MonokaiProDarker);
+        assert_eq!(system.dark, ThemeKind::MonokaiProDarker);
+        let expected_bgs: Vec<(ThemeKind, u32)> = vec![
+            (ThemeKind::MonokaiProDarker, 0x1E1E1EFF),
+            (ThemeKind::MonokaiProDarkerPlusPlus, 0x1C1C1CFF),
+            (ThemeKind::MonokaiProEvenDarker, 0x1B1B1BFF),
+            (ThemeKind::MonokaiProDarkest, 0x191919FF),
+        ];
+        for (kind, bg) in expected_bgs {
+            assert_eq!(
+                config.theme(&kind).background(),
+                Fill::Solid(ColorU::from_u32(bg))
+            );
+        }
+        let removed: ThemeKind = <ThemeKind as settings_value::SettingsValue>::from_file_value(
+            &serde_json::json!("dark"),
+        )
+        .unwrap();
+        assert_eq!(removed, ThemeKind::Dark);
+        assert_eq!(
+            config.theme(&removed).name().as_deref(),
+            Some("Monokai Pro Darker")
+        );
+    } else {
+        assert_eq!(ThemeKind::default(), ThemeKind::Dark);
+        assert!(kinds.contains(&ThemeKind::Dark));
+        assert!(kinds.contains(&ThemeKind::MonokaiProDarker));
+        assert!(kinds.contains(&ThemeKind::MonokaiProDarkerPlusPlus));
+        assert!(kinds.contains(&ThemeKind::MonokaiProEvenDarker));
+    }
+}

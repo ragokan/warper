@@ -25,7 +25,6 @@ const THUMBNAIL_MARGIN: f32 = 10.;
 #[derive(
     Clone,
     Debug,
-    Default,
     PartialEq,
     Serialize,
     Deserialize,
@@ -45,51 +44,75 @@ pub enum ThemeKind {
     SentReferralReward,
     #[schemars(skip)]
     ReceivedReferralReward,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Adeberry")]
     Adeberry,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Phenomenon")]
     Phenomenon,
-    #[default]
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Dark")]
     Dark,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Dracula")]
     Dracula,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Fancy Dracula")]
     FancyDracula,
     #[schemars(description = "Monokai Pro Darker")]
     MonokaiProDarker,
+    #[schemars(description = "Monokai Pro Darker++")]
+    MonokaiProDarkerPlusPlus,
+    #[schemars(description = "Monokai Pro Even Darker")]
+    MonokaiProEvenDarker,
     #[schemars(description = "Monokai Pro Darkest")]
     MonokaiProDarkest,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Cyber Wave")]
     CyberWave,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Solar Flare")]
     SolarFlare,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Solarized Dark")]
     SolarizedDark,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Willow Dream")]
     WillowDream,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Light")]
     Light,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Dark City")]
     DarkCity,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Gruvbox Dark")]
     GruvboxDark,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Red Rock")]
     RedRock,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Jellyfish")]
     JellyFish,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Leafy")]
     Leafy,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Koi")]
     Koi,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Solarized Light")]
     SolarizedLight,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Snowy")]
     Snowy,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Gruvbox Light")]
     GruvboxLight,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Pink City")]
     PinkCity,
+    #[cfg_attr(feature = "lean", schemars(skip))]
     #[schemars(description = "Marble")]
     Marble,
     #[schemars(description = "A user-provided custom theme loaded from a file.")]
@@ -99,6 +122,16 @@ pub enum ThemeKind {
     CustomBase16(CustomTheme),
     #[schemars(skip)]
     InMemory(InMemoryThemeOptions),
+}
+
+impl Default for ThemeKind {
+    fn default() -> Self {
+        if cfg!(feature = "lean") {
+            ThemeKind::MonokaiProDarker
+        } else {
+            ThemeKind::Dark
+        }
+    }
 }
 
 impl From<CustomTheme> for ThemeKind {
@@ -119,6 +152,8 @@ impl std::fmt::Display for ThemeKind {
             ThemeKind::Dracula => "Dracula",
             ThemeKind::SolarizedDark => "Solarized Dark",
             ThemeKind::MonokaiProDarker => "Monokai Pro Darker",
+            ThemeKind::MonokaiProDarkerPlusPlus => "Monokai Pro Darker++",
+            ThemeKind::MonokaiProEvenDarker => "Monokai Pro Even Darker",
             ThemeKind::MonokaiProDarkest => "Monokai Pro Darkest",
             ThemeKind::SolarizedLight => "Solarized Light",
             ThemeKind::GruvboxDark => "Gruvbox Dark",
@@ -496,6 +531,11 @@ impl WarpThemeConfig {
             (ThemeKind::WillowDream, willow_dream()),
             (ThemeKind::FancyDracula, fancy_dracula()),
             (ThemeKind::MonokaiProDarker, monokai_pro_darker()),
+            (
+                ThemeKind::MonokaiProDarkerPlusPlus,
+                monokai_pro_darker_plus_plus(),
+            ),
+            (ThemeKind::MonokaiProEvenDarker, monokai_pro_even_darker()),
             (ThemeKind::MonokaiProDarkest, monokai_pro_darkest()),
             (ThemeKind::Phenomenon, phenomenon()),
             (ThemeKind::SolarFlare, solar_flare()),
@@ -513,11 +553,42 @@ impl WarpThemeConfig {
     }
 
     pub fn theme_items(&self) -> impl Iterator<Item = (&ThemeKind, &WarpTheme)> {
-        self.theme_map.iter()
+        self.theme_map.iter().filter(|(kind, _)| {
+            !cfg!(feature = "lean")
+                || matches!(
+                    kind,
+                    ThemeKind::MonokaiProDarker
+                        | ThemeKind::MonokaiProDarkerPlusPlus
+                        | ThemeKind::MonokaiProEvenDarker
+                        | ThemeKind::MonokaiProDarkest
+                        | ThemeKind::Custom(_)
+                        | ThemeKind::CustomBase16(_)
+                )
+        })
     }
 
     pub fn theme(&self, name: &ThemeKind) -> WarpTheme {
-        self.theme_map.get(name).cloned().unwrap_or_else(dark_theme)
+        if cfg!(feature = "lean")
+            && !matches!(
+                name,
+                ThemeKind::MonokaiProDarker
+                    | ThemeKind::MonokaiProDarkerPlusPlus
+                    | ThemeKind::MonokaiProEvenDarker
+                    | ThemeKind::MonokaiProDarkest
+                    | ThemeKind::Custom(_)
+                    | ThemeKind::CustomBase16(_)
+                    | ThemeKind::InMemory(_)
+            )
+        {
+            return monokai_pro_darker();
+        }
+        self.theme_map.get(name).cloned().unwrap_or_else(|| {
+            if cfg!(feature = "lean") {
+                monokai_pro_darker()
+            } else {
+                dark_theme()
+            }
+        })
     }
 }
 
@@ -563,9 +634,16 @@ impl RespectSystemTheme {
 
 impl Default for SelectedSystemThemes {
     fn default() -> Self {
-        Self {
-            light: ThemeKind::Light,
-            dark: ThemeKind::Dark,
+        if cfg!(feature = "lean") {
+            Self {
+                light: ThemeKind::MonokaiProDarker,
+                dark: ThemeKind::MonokaiProDarker,
+            }
+        } else {
+            Self {
+                light: ThemeKind::Light,
+                dark: ThemeKind::Dark,
+            }
         }
     }
 }
